@@ -1,0 +1,55 @@
+{
+  "realm": "familia-evangelista",
+  "displayName": "Família Evangelista",
+  "displayNameHtml": "<div class=\"fe-marca\"><span class=\"fe-familia\">Família</span> <span class=\"fe-sobrenome\">Evangelista</span><span class=\"fe-lema\">Nossa história, nossas raízes, nosso legado!</span></div>",
+  "loginTheme": "familia-evangelista",
+  "enabled": true,
+  "registrationAllowed": true,
+  "registrationEmailAsUsername": false,
+  "loginWithEmailAllowed": false,
+  "duplicateEmailsAllowed": false,
+  "resetPasswordAllowed": true,
+  "rememberMe": true,
+  "verifyEmail": false,
+  "sslRequired": "external",
+  "internationalizationEnabled": true,
+  "supportedLocales": [
+    "pt-BR"
+  ],
+  "defaultLocale": "pt-BR",
+  "accessTokenLifespan": 900,
+  "ssoSessionIdleTimeout": 86400,
+  "roles": {
+    "realm": [
+      {
+        "name": "admin",
+        "description": "Administrador da árvore: aprova cadastros e solicitações"
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "arvore-frontend",
+      "name": "Árvore Evangelista (site)",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "rootUrl": "https://__DOMINIO__",
+      "baseUrl": "/",
+      "redirectUris": [
+        "https://__DOMINIO__/*"
+      ],
+      "webOrigins": [
+        "https://__DOMINIO__"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "https://__DOMINIO__/*"
+      }
+    }
+  ],
+  "bruteForceProtected": true
+}

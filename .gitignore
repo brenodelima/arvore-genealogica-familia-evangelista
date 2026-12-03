@@ -16,3 +16,6 @@ frontend/out-tsc/
 .idea/
 .vscode/
 *.iml
+
+# Produção (senhas da VPS)
+producao/.env

@@ -1,0 +1,22 @@
+# Liga a árvore à instalação da loja (Bravuz & Libre) na VPS, sem mexer nos arquivos da loja.
+# Copie para lá com este nome (o Docker Compose junta sozinho com o docker-compose.yml da loja):
+#
+#   cp /opt/arvore/producao/bravuz-override.yml /opt/bravuz/infra/docker-compose.override.yml
+#
+# e acrescente ao /opt/bravuz/infra/.env a linha:  DOMINIO_FAMILIA=<endereço da árvore>
+#
+# O que muda na loja:
+#   - caddy: também atende https://$DOMINIO_FAMILIA (com certificado próprio) e repassa para a árvore;
+#   - keycloak: passa a ter o tema da tela de login da família.
+services:
+  caddy:
+    environment:
+      DOMINIO_FAMILIA: ${DOMINIO_FAMILIA:?acrescente DOMINIO_FAMILIA ao .env da loja}
+    volumes:
+      - /opt/arvore/producao/familia.caddy:/etc/caddy/familia.caddy:ro
+    # Junta o Caddyfile da loja com o bloco da árvore. Para recarregar depois: docker compose restart caddy
+    command: ["sh", "-c", "cat /etc/caddy/Caddyfile /etc/caddy/familia.caddy > /tmp/Caddyfile && exec caddy run --config /tmp/Caddyfile --adapter caddyfile"]
+
+  keycloak:
+    volumes:
+      - /opt/arvore/infra/keycloak-tema/familia-evangelista:/opt/keycloak/themes/familia-evangelista:ro

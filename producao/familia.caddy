@@ -1,0 +1,16 @@
+
+# Árvore da Família Evangelista: HTTPS automático (Let's Encrypt) no endereço da família.
+# Este bloco é juntado ao Caddyfile da loja (veja bravuz-override.yml).
+{$DOMINIO_FAMILIA} {
+	encode gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "SAMEORIGIN"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+
+	reverse_proxy arvore-app:8080
+}

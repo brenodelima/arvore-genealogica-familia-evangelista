@@ -1,0 +1,56 @@
+# Produção na VPS: o sistema da árvore + o banco dele.
+# HTTPS e login vêm da instalação da loja (Bravuz & Libre), que já roda na mesma VPS em /opt/bravuz:
+#   - o Caddy de lá atende https://$DOMINIO e repassa para cá (veja bravuz-override.yml);
+#   - o Keycloak de lá ($DOMINIO_KEYCLOAK/auth) tem o realm "familia-evangelista".
+#
+#   cd /opt/arvore/producao && cp .env.exemplo .env   (preencha)
+#   docker compose up -d --build
+#
+# Passo a passo completo em IMPLANTACAO.md.
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: arvore
+      POSTGRES_USER: arvore
+      POSTGRES_PASSWORD: ${DB_SENHA:?preencha DB_SENHA no .env}
+    volumes:
+      - arvore-db:/var/lib/postgresql/data
+
+  app:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+      args:
+        KEYCLOAK_URL: https://${DOMINIO_KEYCLOAK:?preencha DOMINIO_KEYCLOAK no .env}/auth
+    restart: unless-stopped
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/arvore
+      DB_USER: arvore
+      DB_PASSWORD: ${DB_SENHA}
+      KEYCLOAK_URL: https://${DOMINIO_KEYCLOAK}/auth
+      ARVORE_ADMIN_EMAILS: ${ARVORE_ADMIN_EMAILS:-}
+    # O sistema valida o login no Keycloak pelo endereço público: aponta direto para a própria VPS (Caddy)
+    extra_hosts:
+      - "${DOMINIO_KEYCLOAK}:host-gateway"
+    volumes:
+      - arvore-dados:/dados
+    networks:
+      default:
+      loja:
+        # Nome pelo qual o Caddy da loja encontra este sistema
+        aliases:
+          - arvore-app
+    depends_on:
+      - db
+
+networks:
+  # Rede da instalação da loja (pasta /opt/bravuz/infra → projeto "infra" → rede "infra_default")
+  loja:
+    external: true
+    name: ${REDE_LOJA:-infra_default}
+
+volumes:
+  arvore-db:
+  arvore-dados:
