@@ -56,18 +56,14 @@ docker compose up -d caddy keycloak
 > A loja fica sem HTTPS por alguns segundos e sem login por cerca de 1 minuto, enquanto o Caddy e o Keycloak reiniciam.
 > Faça num horário de pouco movimento.
 
-## 5. Criar o realm da família no Keycloak
+## 5. Conferir o realm da família no Keycloak
+
+O Keycloak da loja importa o `realm-familia-evangelista.json` sozinho ao reiniciar no passo 4
+(só cria o realm se ele ainda não existir). Confira:
 
 ```bash
 cd /opt/bravuz/infra
-DOMINIO=$(grep '^DOMINIO_FAMILIA=' .env | cut -d= -f2)
-sed "s/__DOMINIO__/$DOMINIO/g" /opt/arvore/producao/realm-familia-evangelista.json \
-  | docker compose exec -T keycloak sh -c 'cat > /tmp/realm-familia.json'
-
-# entra como administrador do Keycloak (o KEYCLOAK_ADMIN_USUARIO do .env da loja; a senha é pedida)
-docker compose exec keycloak /opt/keycloak/bin/kcadm.sh config credentials \
-  --server http://localhost:8080/auth --realm master --user admin-bravuz
-docker compose exec keycloak /opt/keycloak/bin/kcadm.sh create realms -f /tmp/realm-familia.json
+docker compose logs keycloak | grep -i "familia-evangelista"     # deve aparecer "Realm 'familia-evangelista' imported"
 ```
 
 ## 6. Criar o seu usuário administrador da árvore

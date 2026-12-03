@@ -37,17 +37,17 @@
       "standardFlowEnabled": true,
       "implicitFlowEnabled": false,
       "directAccessGrantsEnabled": false,
-      "rootUrl": "https://__DOMINIO__",
+      "rootUrl": "${ARVORE_URL}",
       "baseUrl": "/",
       "redirectUris": [
-        "https://__DOMINIO__/*"
+        "${ARVORE_URL}/*"
       ],
       "webOrigins": [
-        "https://__DOMINIO__"
+        "${ARVORE_URL}"
       ],
       "attributes": {
         "pkce.code.challenge.method": "S256",
-        "post.logout.redirect.uris": "https://__DOMINIO__/*"
+        "post.logout.redirect.uris": "${ARVORE_URL}/*"
       }
     }
   ],

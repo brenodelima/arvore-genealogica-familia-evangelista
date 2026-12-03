@@ -7,7 +7,8 @@
 #
 # O que muda na loja:
 #   - caddy: também atende https://$DOMINIO_FAMILIA (com certificado próprio) e repassa para a árvore;
-#   - keycloak: passa a ter o tema da tela de login da família.
+#   - keycloak: passa a ter o tema da tela de login da família e importa o realm "familia-evangelista"
+#     ao iniciar (o --import-realm da loja só cria realms que ainda não existem; nada é sobrescrito).
 services:
   caddy:
     environment:
@@ -18,5 +19,9 @@ services:
     command: ["sh", "-c", "cat /etc/caddy/Caddyfile /etc/caddy/familia.caddy > /tmp/Caddyfile && exec caddy run --config /tmp/Caddyfile --adapter caddyfile"]
 
   keycloak:
+    environment:
+      # Usado no realm-familia-evangelista.json na primeira importação
+      ARVORE_URL: https://${DOMINIO_FAMILIA:?acrescente DOMINIO_FAMILIA ao .env da loja}
     volumes:
       - /opt/arvore/infra/keycloak-tema/familia-evangelista:/opt/keycloak/themes/familia-evangelista:ro
+      - /opt/arvore/producao/realm-familia-evangelista.json:/opt/keycloak/data/import/realm-familia-evangelista.json:ro
