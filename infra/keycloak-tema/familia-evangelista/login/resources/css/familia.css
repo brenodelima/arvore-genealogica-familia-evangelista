@@ -1,0 +1,426 @@
+/* ==========================================================
+   Árvore da Família Evangelista — tela de login
+   Computador: foto de Campo Preto à esquerda + cartão creme à direita, sobre o azul-marinho do menu do sistema.
+   Celular: a foto vira o fundo (escurecida) e o cartão fica por cima.
+   ========================================================== */
+
+@font-face {
+  font-family: 'Playfair Display';
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+  src: url(../fonts/playfair-display-latin-600-normal.woff2) format('woff2');
+}
+@font-face {
+  font-family: 'Playfair Display';
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  src: url(../fonts/playfair-display-latin-700-normal.woff2) format('woff2');
+}
+@font-face {
+  font-family: 'Playfair Display';
+  font-weight: 600;
+  font-style: italic;
+  font-display: swap;
+  src: url(../fonts/playfair-display-latin-600-italic.woff2) format('woff2');
+}
+
+:root {
+  --fe-marinho: #13233f;
+  --fe-marinho-escuro: #0c182d;
+  --fe-marinho-claro: #22375c;
+  --fe-ouro: #c9963b;
+  --fe-ouro-claro: #f3d48a;
+  --fe-ouro-escuro: #9b6f24;
+  --fe-ouro-gradiente: linear-gradient(135deg, #f3d48a 0%, #d9ab52 55%, #c18a33 100%);
+  --fe-creme: #fffdf8;
+  --fe-texto: #1d2433;
+  --fe-texto-2: #6b7280;
+  --fe-linha: #e6dcc8;
+  --fe-perigo: #b42318;
+  --fe-fonte: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --fe-serifa: 'Playfair Display', Georgia, 'Times New Roman', serif;
+  --fe-foto: 54vw;
+}
+
+/* ---------- fundo: o azul-marinho do menu, com brilho e curvas douradas ---------- */
+html, body, .login-pf body {
+  background:
+    radial-gradient(circle at 80% 10%, rgba(243, 212, 138, .16), transparent 40%),
+    radial-gradient(circle at 95% 92%, rgba(201, 150, 59, .2), transparent 42%),
+    radial-gradient(120% 90% at 70% 0%, #1d3157 0%, var(--fe-marinho) 45%, var(--fe-marinho-escuro) 100%) !important;
+  background-attachment: fixed !important;
+  font-family: var(--fe-fonte) !important;
+  min-height: 100vh;
+}
+.login-pf-page { background: transparent !important; }
+
+/* curvas douradas suaves (canto superior direito e base) */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: .55;
+  background:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 1000' preserveAspectRatio='none'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%23f3d48a'/><stop offset='.5' stop-color='%23c9963b'/><stop offset='1' stop-color='%237a5a1e'/></linearGradient></defs><path d='M620 0 C 800 40, 940 150, 1000 300 L1000 318 C 930 170, 790 60, 590 0 Z' fill='url(%23g)' opacity='.8'/><path d='M700 0 C 850 30, 970 110, 1000 200 L1000 210 C 960 125, 840 45, 675 0 Z' fill='url(%23g)' opacity='.45'/><path d='M0 935 C 260 995, 620 1005, 1000 945 L1000 958 C 620 1015, 250 1005, 0 948 Z' fill='url(%23g)' opacity='.6'/></svg>") no-repeat center / 100% 100%;
+}
+
+/* ---------- foto de Campo Preto ---------- */
+body::before {
+  content: '';
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: var(--fe-foto);
+  z-index: 1;
+  background:
+    linear-gradient(0deg, rgba(12, 24, 45, .72) 0%, rgba(12, 24, 45, 0) 38%),
+    linear-gradient(90deg, rgba(12, 24, 45, .1) 0%, rgba(12, 24, 45, 0) 70%),
+    url(../img/campo-preto.jpg) center 30% / cover no-repeat;
+  -webkit-mask-image: linear-gradient(to right, #000 84%, transparent 100%);
+  mask-image: linear-gradient(to right, #000 84%, transparent 100%);
+}
+/* legenda da foto */
+html::after {
+  content: 'Campo Preto · Arneiroz (CE)\A onde tudo começou';
+  white-space: pre;
+  position: fixed;
+  z-index: 2;
+  left: 44px;
+  bottom: 38px;
+  font-family: var(--fe-serifa);
+  font-style: italic;
+  font-weight: 600;
+  font-size: 15px;
+  line-height: 1.55;
+  color: #f3e3bd;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, .55);
+  pointer-events: none;
+}
+html::before {
+  content: '';
+  position: fixed;
+  z-index: 2;
+  left: 44px;
+  bottom: 96px;
+  width: 46px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--fe-ouro-gradiente);
+  pointer-events: none;
+}
+
+.login-pf-page {
+  position: relative;
+  z-index: 3;
+  min-height: 100vh;
+  margin-left: var(--fe-foto) !important;
+  width: calc(100% - var(--fe-foto)) !important;
+  display: flex !important;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 32px 28px !important;
+  box-sizing: border-box;
+}
+
+/* ---------- topo do cartão: árvore dourada + marca (realm "displayNameHtml") ---------- */
+#kc-header {
+  width: min(440px, 100%);
+  margin: 0 !important;
+  padding: 24px 34px 0 !important;
+  box-sizing: border-box;
+  background: var(--fe-creme);
+  border-radius: 24px 24px 0 0;
+  position: relative;
+  z-index: 2;
+}
+#kc-header-wrapper {
+  padding: 0 0 16px !important;
+  margin: 0 !important;
+  border-bottom: 1px solid rgba(201, 150, 59, .45);
+  text-transform: none !important;
+  letter-spacing: 0 !important;
+  font-size: 0 !important;
+  white-space: normal !important;
+  line-height: 1 !important;
+}
+.fe-marca { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; column-gap: 9px; text-align: center; }
+.fe-marca::before {
+  /* a árvore dourada do sistema */
+  content: '';
+  flex: 0 0 100%;
+  height: 74px;
+  margin-bottom: 6px;
+  background: url(../img/logo-arvore.png) center / contain no-repeat;
+  filter: drop-shadow(0 6px 14px rgba(201, 150, 59, .28));
+}
+.fe-familia, .fe-sobrenome {
+  font-family: var(--fe-serifa);
+  font-weight: 700;
+  font-size: 29px;
+  line-height: 1.1;
+}
+.fe-familia { color: var(--fe-marinho); }
+.fe-sobrenome {
+  background: linear-gradient(135deg, #d9ab52 0%, #b8822c 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.fe-lema {
+  flex: 0 0 100%;
+  margin-top: 6px;
+  font-family: var(--fe-serifa);
+  font-style: italic;
+  font-weight: 600;
+  font-size: 13.5px;
+  color: var(--fe-texto-2);
+}
+
+/* ---------- cartão ---------- */
+.card-pf, .login-pf-page .card-pf {
+  width: min(440px, 100%) !important;
+  max-width: 440px !important;
+  margin: 0 !important;
+  padding: 18px 34px 26px !important;
+  box-sizing: border-box;
+  border: 0 !important;
+  border-radius: 0 0 24px 24px !important;
+  background: var(--fe-creme) !important;
+  box-shadow: 0 46px 70px -24px rgba(0, 0, 0, .6) !important;
+  position: relative;
+  z-index: 1;
+}
+.login-pf-page .login-pf-header { margin-bottom: 18px !important; text-align: center; }
+#kc-page-title {
+  font-family: var(--fe-fonte) !important;
+  font-size: 21px !important;
+  font-weight: 700 !important;
+  color: var(--fe-texto) !important;
+  text-align: center !important;
+  margin: 0 !important;
+}
+#kc-page-title::after {
+  content: 'Entre para ver e cuidar da nossa árvore';
+  display: block;
+  margin-top: 6px;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--fe-texto-2);
+}
+#kc-locale { display: none !important; }
+
+/* ---------- campos ---------- */
+.login-pf-page label, .pf-c-form__label, .control-label {
+  font-family: var(--fe-fonte) !important;
+  font-size: 13px !important;
+  font-weight: 650 !important;
+  color: var(--fe-texto) !important;
+  text-transform: none !important;
+}
+label[for='username'], label[for='password'], label[for='email'] { display: inline-flex !important; align-items: center; gap: 8px; }
+label[for='username']::before, label[for='password']::before, label[for='email']::before {
+  content: '';
+  width: 15px;
+  height: 15px;
+  background: center / contain no-repeat;
+}
+label[for='username']::before {
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a87a2c' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='8' r='4'/><path d='M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7'/></svg>");
+}
+label[for='email']::before {
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a87a2c' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><rect x='2.5' y='4.5' width='19' height='15' rx='2.5'/><path d='m3 6 9 7 9-7'/></svg>");
+}
+label[for='password']::before {
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a87a2c' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><rect x='4' y='10.5' width='16' height='11' rx='2'/><path d='M8 10.5V7a4 4 0 0 1 8 0v3.5'/></svg>");
+}
+.login-pf-page .form-control, .pf-c-form-control, input[type='text'], input[type='password'], input[type='email'] {
+  height: 48px !important;
+  border-radius: 12px !important;
+  border: 1px solid var(--fe-linha) !important;
+  background: #ffffff !important;
+  font-size: 16px !important;
+  font-family: var(--fe-fonte) !important;
+  color: var(--fe-texto) !important;
+  padding: 0 14px !important;
+  box-shadow: inset 0 1px 2px rgba(19, 35, 63, .04) !important;
+  transition: border-color .15s, box-shadow .15s;
+}
+.login-pf-page .form-control:focus, .pf-c-form-control:focus, input:focus {
+  outline: none !important;
+  border-color: var(--fe-ouro) !important;
+  box-shadow: 0 0 0 3px rgba(201, 150, 59, .2) !important;
+}
+.pf-c-input-group { border-radius: 12px; overflow: hidden; }
+.pf-c-input-group .pf-c-form-control { border-radius: 12px 0 0 12px !important; }
+.pf-c-input-group .pf-c-button.pf-m-control {
+  border-radius: 0 12px 12px 0 !important;
+  border: 1px solid var(--fe-linha) !important;
+  border-left: 0 !important;
+  background: #ffffff !important;
+  color: var(--fe-ouro-escuro) !important;
+}
+.pf-c-input-group .pf-c-button.pf-m-control::after { border: 0 !important; }
+.form-group, .pf-c-form__group { margin-bottom: 16px !important; }
+
+/* manter conectado + esqueceu a senha */
+#kc-form-options { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.login-pf-page #kc-form-options, .login-pf-page .form-group.login-pf-settings { display: flex !important; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+#kc-form-options .checkbox label, #kc-form-options label {
+  font-size: 13.5px !important;
+  font-weight: 500 !important;
+  color: var(--fe-texto) !important;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding-left: 0 !important;
+  cursor: pointer;
+}
+#kc-form-options input[type='checkbox'] {
+  position: static !important;
+  accent-color: var(--fe-marinho);
+  width: 17px;
+  height: 17px;
+  margin: 0 !important;
+  flex-shrink: 0;
+}
+.login-pf-settings > div:last-child, .login-pf-page .login-pf-settings span { font-size: 13.5px; }
+
+/* ---------- botão dourado (igual ao "Visualizar nossa família") ---------- */
+#kc-login, .login-pf-page .btn-primary, .pf-c-button.pf-m-primary, input[type='submit'] {
+  height: 52px !important;
+  width: 100% !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: var(--fe-ouro-gradiente) !important;
+  color: var(--fe-marinho) !important;
+  font-family: var(--fe-fonte) !important;
+  font-size: 16.5px !important;
+  font-weight: 700 !important;
+  letter-spacing: .02em;
+  cursor: pointer;
+  box-shadow: 0 10px 26px rgba(201, 150, 59, .4), inset 0 1px 0 rgba(255, 255, 255, .45) !important;
+  transition: transform .12s ease, filter .15s ease, box-shadow .15s ease;
+}
+#kc-login:hover, .pf-c-button.pf-m-primary:hover { filter: brightness(1.05); box-shadow: 0 14px 32px rgba(201, 150, 59, .5) !important; }
+#kc-login:active, .pf-c-button.pf-m-primary:active { transform: translateY(1px); }
+#kc-form-buttons { margin-top: 22px !important; }
+
+/* ---------- entrar com Google ---------- */
+#kc-social-providers { margin-top: 18px !important; padding: 0 !important; }
+#kc-social-providers hr { display: none; }
+#kc-social-providers h2, #kc-social-providers h4 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 14px !important;
+  font-family: var(--fe-fonte) !important;
+  font-size: 12.5px !important;
+  font-weight: 500 !important;
+  color: var(--fe-texto-2) !important;
+  text-transform: none !important;
+}
+#kc-social-providers h2::before, #kc-social-providers h2::after,
+#kc-social-providers h4::before, #kc-social-providers h4::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--fe-linha);
+}
+#kc-social-providers ul { padding: 0 !important; margin: 0 !important; list-style: none; }
+#kc-social-providers a, .kc-social-item {
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 48px;
+  border-radius: 999px !important;
+  border: 1px solid var(--fe-linha) !important;
+  background: #ffffff !important;
+  color: var(--fe-texto) !important;
+  font-family: var(--fe-fonte) !important;
+  font-size: 15px !important;
+  font-weight: 600 !important;
+  text-decoration: none !important;
+  transition: background .15s, border-color .15s;
+}
+#kc-social-providers a::after { border: 0 !important; }
+#kc-social-providers a:hover { background: #fbf3e1 !important; border-color: var(--fe-ouro-claro) !important; }
+#kc-social-providers a .kc-social-provider-logo, #kc-social-providers a i { color: var(--fe-marinho) !important; font-size: 17px; }
+
+/* ---------- "Ainda não faz parte? Cadastre-se" ---------- */
+#kc-info, .login-pf-signup { margin: 20px 0 0 !important; padding: 18px 0 0 !important; border-top: 1px solid var(--fe-linha); background: transparent !important; text-align: center; }
+#kc-registration, #kc-registration span { font-size: 14px !important; color: var(--fe-texto-2) !important; }
+#kc-info-wrapper { padding: 0 !important; background: transparent !important; font-size: 14px; }
+
+/* ---------- mensagens ---------- */
+.alert, .pf-c-alert {
+  border-radius: 12px !important;
+  border: 0 !important;
+  font-family: var(--fe-fonte) !important;
+  font-size: 13px !important;
+  padding: 10px 14px !important;
+  margin-bottom: 16px !important;
+}
+.alert-error, .pf-c-alert.pf-m-danger, .pf-m-danger { background: #fdecea !important; color: var(--fe-perigo) !important; }
+.alert-warning, .pf-c-alert.pf-m-warning { background: #fff3dd !important; color: #8a5300 !important; }
+.alert-success, .pf-c-alert.pf-m-success { background: #ecf6ef !important; color: #1f5137 !important; }
+.alert-info, .pf-c-alert.pf-m-info { background: #fbf3e1 !important; color: #6d5320 !important; }
+.pf-c-alert__icon, .kc-feedback-text { color: inherit !important; }
+#input-error, .kc-feedback-text, .pf-c-form__helper-text.pf-m-error { color: var(--fe-perigo) !important; font-size: 12.5px !important; }
+
+a, .login-pf-page a { color: var(--fe-ouro-escuro) !important; font-weight: 600; text-decoration: none; }
+a:hover, .login-pf-page a:hover { text-decoration: underline; }
+
+.login-pf-page::after {
+  content: 'Árvore da Família Evangelista · acesso restrito à família';
+  margin-top: 22px;
+  font-family: var(--fe-fonte);
+  font-size: 11px;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: rgba(243, 227, 189, .55);
+  text-align: center;
+}
+
+/* preenchimento automático do navegador: mantém as cores do tema (sem o azul do Chrome) */
+input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 1000px #ffffff inset !important;
+  -webkit-text-fill-color: var(--fe-texto) !important;
+  caret-color: var(--fe-texto);
+  transition: background-color 9999s ease-in-out 0s;
+}
+
+/* entrada suave do cartão */
+#kc-header, .card-pf { animation: fe-surgir .7s cubic-bezier(.2, .7, .2, 1) both; }
+.card-pf { animation-delay: .08s; }
+@keyframes fe-surgir { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { #kc-header, .card-pf { animation: none; } }
+
+/* ---------- telas estreitas: a foto vira o fundo ---------- */
+@media (max-width: 1000px) {
+  :root { --fe-foto: 0px; }
+  body::before {
+    -webkit-mask-image: none;
+    mask-image: none;
+    inset: -24px;
+    width: auto;
+    background: url(../img/campo-preto.jpg) 50% 30% / cover no-repeat;
+    filter: blur(5px) brightness(.5) saturate(1.1);
+  }
+  html::before, html::after { display: none; }
+  body::after { opacity: .35; }
+  .login-pf-page { padding: 28px 16px !important; }
+}
+@media (max-width: 480px) {
+  #kc-header { padding: 24px 22px 0 !important; border-radius: 20px 20px 0 0; }
+  .card-pf, .login-pf-page .card-pf { padding: 18px 22px 24px !important; border-radius: 0 0 20px 20px !important; }
+  .fe-marca::before { height: 64px; }
+  .fe-familia, .fe-sobrenome { font-size: 26px; }
+  #kc-page-title { font-size: 19px !important; }
+}

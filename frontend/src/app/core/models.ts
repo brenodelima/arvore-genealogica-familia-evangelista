@@ -1,0 +1,203 @@
+export type Sexo = 'MASCULINO' | 'FEMININO' | 'NAO_INFORMADO';
+export type TipoUniao = 'CASAMENTO' | 'UNIAO_ESTAVEL' | 'NAMORO' | 'RELACIONAMENTO_EVENTUAL' | 'OUTRO';
+export type MotivoFimUniao = 'DIVORCIO' | 'SEPARACAO' | 'VIUVEZ' | 'OUTRO';
+export type TipoRelacao = 'PAI_DE' | 'MAE_DE' | 'FILHO_DE' | 'PARCEIRO_DE';
+export type TipoSolicitacao = 'NOVA_PESSOA' | 'ALTERACAO_PESSOA' | 'NOVO_VINCULO';
+export type StatusSolicitacao = 'PENDENTE' | 'APROVADA' | 'REJEITADA';
+export type StatusUsuario = 'CADASTRO_INCOMPLETO' | 'AGUARDANDO_APROVACAO' | 'APROVADO' | 'REJEITADO';
+
+export interface Usuario {
+  id: number;
+  email: string | null;
+  nomeCompleto: string | null;
+  dataNascimento: string | null;
+  telefone: string | null;
+  parentescoInformado: string | null;
+  perfil: 'ADMIN' | 'MEMBRO';
+  status: StatusUsuario;
+  admin: boolean;
+  pessoaId: number | null;
+  pessoaNome: string | null;
+  pessoaFotoId: number | null;
+  motivoRejeicao: string | null;
+  criadoEm: string;
+  analisadoEm: string | null;
+}
+
+export interface PessoaResumo {
+  id: number;
+  nomeCompleto: string;
+  apelido: string | null;
+  sexo: Sexo;
+  dataNascimento: string | null;
+  falecido: boolean;
+  dataFalecimento: string | null;
+  fotoId: number | null;
+}
+
+export interface Pessoa {
+  id: number;
+  nomeCompleto: string;
+  apelido: string | null;
+  sexo: Sexo;
+  dataNascimento: string | null;
+  localNascimento: string | null;
+  falecido: boolean;
+  dataFalecimento: string | null;
+  localFalecimento: string | null;
+  telefone: string | null;
+  biografia: string | null;
+  paiId: number | null;
+  maeId: number | null;
+  atualizadoEm: string;
+}
+
+/** Dados enviados para cadastrar/alterar uma pessoa. */
+export interface PessoaDados {
+  nomeCompleto: string;
+  apelido: string | null;
+  sexo: Sexo;
+  dataNascimento: string | null;
+  localNascimento: string | null;
+  falecido: boolean;
+  dataFalecimento: string | null;
+  localFalecimento: string | null;
+  telefone: string | null;
+  biografia: string | null;
+  paiId: number | null;
+  maeId: number | null;
+}
+
+export interface UniaoNo {
+  uniaoId: number | null;
+  tipo: TipoUniao | null;
+  dataInicio: string | null;
+  dataFim: string | null;
+  motivoFim: MotivoFimUniao | null;
+  observacao: string | null;
+  parceiro: PessoaResumo | null;
+  filhos: DescendenteNo[];
+}
+
+export interface DescendenteNo {
+  pessoa: PessoaResumo;
+  unioes: UniaoNo[];
+  temMaisAbaixo: boolean;
+}
+
+export interface AncestralNo {
+  pessoa: PessoaResumo;
+  pai: AncestralNo | null;
+  mae: AncestralNo | null;
+  temMaisAcima: boolean;
+}
+
+export interface Arvore {
+  pessoa: PessoaResumo;
+  pai: AncestralNo | null;
+  mae: AncestralNo | null;
+  unioes: UniaoNo[];
+}
+
+export interface Foto {
+  id: number;
+  pessoaId: number;
+  pessoaNome: string;
+  legenda: string | null;
+  aprovada: boolean;
+  enviadaPor: string | null;
+  criadoEm: string;
+}
+
+export interface PessoaDetalhe {
+  pessoa: Pessoa;
+  pai: PessoaResumo | null;
+  mae: PessoaResumo | null;
+  unioes: UniaoNo[];
+  irmaos: { pessoa: PessoaResumo; meioIrmao: boolean }[];
+  fotos: Foto[];
+  fotosRestantes: number;
+}
+
+export interface RelacaoDados {
+  tipo: TipoRelacao;
+  pessoaId: number;
+  outroGenitorId?: number | null;
+  tipoUniao?: TipoUniao | null;
+  dataInicio?: string | null;
+  dataFim?: string | null;
+  motivoFim?: MotivoFimUniao | null;
+}
+
+export interface Solicitacao {
+  id: number;
+  tipo: TipoSolicitacao;
+  status: StatusSolicitacao;
+  resumo: string;
+  dados: any;
+  observacao: string | null;
+  resposta: string | null;
+  autorId: number;
+  autorNome: string | null;
+  autorEmail: string | null;
+  pessoaReferencia: PessoaResumo | null;
+  pessoaAtual: Pessoa | null;
+  pessoaCriadaId: number | null;
+  analisadoPor: string | null;
+  criadoEm: string;
+  analisadoEm: string | null;
+}
+
+export interface Uniao {
+  id: number;
+  pessoaA: PessoaResumo;
+  pessoaB: PessoaResumo;
+  tipo: TipoUniao;
+  dataInicio: string | null;
+  dataFim: string | null;
+  motivoFim: MotivoFimUniao | null;
+  observacao: string | null;
+}
+
+export interface UniaoDados {
+  pessoaAId: number;
+  pessoaBId: number;
+  tipo: TipoUniao;
+  dataInicio: string | null;
+  dataFim: string | null;
+  motivoFim: MotivoFimUniao | null;
+  observacao: string | null;
+}
+
+export interface Pendencias {
+  usuarios: number;
+  solicitacoes: number;
+  fotos: number;
+}
+
+export type TipoEvento = 'NASCIMENTO' | 'FALECIMENTO' | 'UNIAO';
+
+export interface EventoLinhaDoTempo {
+  tipo: TipoEvento;
+  data: string;
+  titulo: string;
+  pessoaId: number | null;
+  outraPessoaId: number | null;
+}
+
+export interface NovoMembro {
+  pessoa: PessoaResumo;
+  parentesco: string | null;
+  cadastradoEm: string;
+  fotos: number;
+}
+
+export interface Painel {
+  totalPessoas: number;
+  totalFotos: number;
+  geracoes: number;
+  raiz: PessoaResumo | null;
+  novosMembros: NovoMembro[];
+  linhaDoTempo: EventoLinhaDoTempo[];
+  memorias: Foto[];
+}

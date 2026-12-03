@@ -1,0 +1,265 @@
+package br.com.evangelista.arvore;
+
+import static io.restassured.RestAssured.given;
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.nullValue;
+
+import java.util.HashMap;
+import java.util.Map;
+
+import org.junit.jupiter.api.MethodOrderer;
+import org.junit.jupiter.api.Order;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestMethodOrder;
+
+import io.quarkus.test.junit.QuarkusTest;
+import io.quarkus.test.security.TestSecurity;
+import io.restassured.http.ContentType;
+
+/**
+ * Fluxo completo: cadastro obrigatório, aprovação, um pai com filhos de parceiras diferentes,
+ * solicitação de membro que só muda a árvore depois de aprovada e bloqueio de ciclos.
+ */
+@QuarkusTest
+@TestMethodOrder(MethodOrderer.OrderAnnotation.class)
+class FluxoArvoreTest {
+
+    static long joao;
+    static long maria;
+    static long ana;
+    static long membroId;
+    static long pedro;
+    static long solicitacaoAvo;
+    static long solicitacaoCiclo;
+
+    @Test
+    @Order(1)
+    @TestSecurity(user = "admin", roles = "admin")
+    void administradorCompletaCadastroEFicaAprovado() {
+        given().when().get("/api/me").then().statusCode(200)
+                .body("status", equalTo("CADASTRO_INCOMPLETO"))
+                .body("admin", equalTo(true));
+
+        given().contentType(ContentType.JSON)
+                .body(Map.of("nomeCompleto", "Admin Evangelista", "dataNascimento", "1980-01-01", "telefone", "(11) 98888-7777"))
+                .when().put("/api/me").then().statusCode(200)
+                .body("status", equalTo("APROVADO"));
+    }
+
+    @Test
+    @Order(2)
+    @TestSecurity(user = "admin", roles = "admin")
+    void paiComFilhosDeParceirasDiferentes() {
+        joao = novaPessoa(pessoa("João Evangelista", "MASCULINO", "1940-05-10"), null);
+        maria = novaPessoa(pessoa("Maria Souza", "FEMININO", "1945-02-01"),
+                relacao("PARCEIRO_DE", joao, null, "CASAMENTO"));
+        ana = novaPessoa(pessoa("Ana Lima", "FEMININO", "1950-07-07"),
+                relacao("PARCEIRO_DE", joao, null, "RELACIONAMENTO_EVENTUAL"));
+        pedro = novaPessoa(pessoa("Pedro Evangelista", "MASCULINO", "1966-03-03"), relacao("FILHO_DE", joao, maria, null));
+        novaPessoa(pessoa("Lucas Lima Evangelista", "MASCULINO", "1972-09-09"), relacao("FILHO_DE", joao, ana, null));
+        novaPessoa(pessoa("Carla Evangelista", "FEMININO", "1975-01-01"), relacao("FILHO_DE", joao, null, null));
+        // Filho de João com uma mulher sem relacionamento cadastrado: aparece pelo filho
+        long rosa = novaPessoa(pessoa("Rosa Alves", "FEMININO", "1948-01-01"), null);
+        novaPessoa(pessoa("Paulo Alves Evangelista", "MASCULINO", "1970-01-01"), relacao("FILHO_DE", rosa, joao, null));
+
+        given().when().get("/api/pessoas/" + joao + "/arvore?acima=2&abaixo=2").then().statusCode(200)
+                .body("unioes", hasSize(4))
+                .body("unioes[0].parceiro.nomeCompleto", equalTo("Maria Souza"))
+                .body("unioes[0].tipo", equalTo("CASAMENTO"))
+                .body("unioes[0].filhos[0].pessoa.nomeCompleto", equalTo("Pedro Evangelista"))
+                .body("unioes[1].parceiro.nomeCompleto", equalTo("Ana Lima"))
+                .body("unioes[1].filhos[0].pessoa.nomeCompleto", equalTo("Lucas Lima Evangelista"))
+                .body("unioes[2].parceiro.nomeCompleto", equalTo("Rosa Alves"))
+                .body("unioes[2].uniaoId", nullValue())
+                .body("unioes[3].parceiro", nullValue())
+                .body("unioes[3].filhos[0].pessoa.nomeCompleto", equalTo("Carla Evangelista"));
+
+        // Pedro e Lucas são meio-irmãos
+        given().when().get("/api/pessoas/" + pedro).then().statusCode(200)
+                .body("irmaos.find { it.pessoa.nomeCompleto == 'Lucas Lima Evangelista' }.meioIrmao", equalTo(true));
+    }
+
+    @Test
+    @Order(3)
+    @TestSecurity(user = "membro")
+    void membroPrecisaCompletarCadastroESerAprovado() {
+        given().when().get("/api/pessoas").then().statusCode(403);
+
+        given().contentType(ContentType.JSON)
+                .body(Map.of("nomeCompleto", "Fulano", "dataNascimento", "1990-01-01", "telefone", "123"))
+                .when().put("/api/me").then().statusCode(400);
+
+        membroId = given().contentType(ContentType.JSON)
+                .body(Map.of("nomeCompleto", "Fulano Evangelista", "dataNascimento", "1990-01-01",
+                        "telefone", "(11) 97777-6666", "parentescoInformado", "Neto do João"))
+                .when().put("/api/me").then().statusCode(200)
+                .body("status", equalTo("AGUARDANDO_APROVACAO"))
+                .extract().jsonPath().getLong("id");
+
+        given().when().get("/api/pessoas").then().statusCode(403);
+    }
+
+    @Test
+    @Order(4)
+    @TestSecurity(user = "admin", roles = "admin")
+    void administradorAprovaMembro() {
+        given().when().get("/api/admin/pendencias").then().statusCode(200).body("usuarios", equalTo(1));
+        given().contentType(ContentType.JSON).body(Map.of("pessoaId", pedro))
+                .when().post("/api/admin/usuarios/" + membroId + "/aprovar").then().statusCode(200)
+                .body("status", equalTo("APROVADO"))
+                .body("pessoaNome", equalTo("Pedro Evangelista"));
+    }
+
+    @Test
+    @Order(5)
+    @TestSecurity(user = "membro")
+    void membroEnviaSolicitacoesQueFicamPendentes() {
+        solicitacaoAvo = solicitar("NOVA_PESSOA", Map.of(
+                "pessoa", pessoa("Antônio Evangelista", null, "1910-01-01"),
+                "relacao", relacao("PAI_DE", joao, null, null)))
+                .body("status", equalTo("PENDENTE"))
+                .body("resumo", containsString("pai de João Evangelista"))
+                .extract().jsonPath().getLong("id");
+
+        // Ciclo: Pedro (filho de João) como pai de João
+        solicitacaoCiclo = solicitar("NOVO_VINCULO", Map.of("pessoaId", pedro, "relacao", relacao("PAI_DE", joao, null, null)))
+                .body("status", equalTo("PENDENTE"))
+                .extract().jsonPath().getLong("id");
+
+        // Nada mudou ainda na árvore
+        given().when().get("/api/pessoas/" + joao).then().statusCode(200).body("pai", nullValue());
+        // Membro não aprova
+        given().contentType(ContentType.JSON).body("{}")
+                .when().post("/api/admin/solicitacoes/" + solicitacaoAvo + "/aprovar").then().statusCode(403);
+    }
+
+    @Test
+    @Order(6)
+    @TestSecurity(user = "admin", roles = "admin")
+    void administradorAprovaERecusaCiclo() {
+        given().contentType(ContentType.JSON).body("{}")
+                .when().post("/api/admin/solicitacoes/" + solicitacaoAvo + "/aprovar").then().statusCode(200)
+                .body("status", equalTo("APROVADA"));
+
+        given().when().get("/api/pessoas/" + joao).then().statusCode(200)
+                .body("pai.nomeCompleto", equalTo("Antônio Evangelista"))
+                .body("pai.sexo", equalTo("MASCULINO"));
+
+        // A pedida de ciclo não é aplicada e continua pendente
+        given().contentType(ContentType.JSON).body("{}")
+                .when().post("/api/admin/solicitacoes/" + solicitacaoCiclo + "/aprovar").then().statusCode(400)
+                .body("mensagem", containsString("já tem pai"));
+        given().contentType(ContentType.JSON).body(Map.of("resposta", "Pedro é filho do João."))
+                .when().post("/api/admin/solicitacoes/" + solicitacaoCiclo + "/rejeitar").then().statusCode(200)
+                .body("status", equalTo("REJEITADA"));
+    }
+
+    @Test
+    @Order(7)
+    @TestSecurity(user = "admin", roles = "admin")
+    void descendenteNaoPodeVirarPai() {
+        long antonio = given().when().get("/api/pessoas/" + joao).then().extract().jsonPath().getLong("pai.id");
+        // Pedro (neto de Antônio) como pai do Antônio
+        given().contentType(ContentType.JSON)
+                .body(Map.of("tipo", "NOVO_VINCULO", "dados", Map.of("pessoaId", pedro, "relacao", relacao("PAI_DE", antonio, null, null))))
+                .when().post("/api/solicitacoes").then().statusCode(400)
+                .body("mensagem", containsString("descendente"));
+    }
+
+    @Test
+    @Order(8)
+    @TestSecurity(user = "membro")
+    void fotoSoAceitaImagemEAteDuas() {
+        byte[] png = { (byte) 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 0 };
+        given().multiPart("arquivo", "texto.txt", "não sou imagem".getBytes(), "text/plain")
+                .when().post("/api/pessoas/" + joao + "/fotos").then().statusCode(400);
+        given().multiPart("arquivo", "a.png", png, "image/png")
+                .when().post("/api/pessoas/" + joao + "/fotos").then().statusCode(200).body("aprovada", equalTo(false));
+        given().multiPart("arquivo", "b.png", png, "image/png")
+                .when().post("/api/pessoas/" + joao + "/fotos").then().statusCode(200);
+        given().multiPart("arquivo", "c.png", png, "image/png")
+                .when().post("/api/pessoas/" + joao + "/fotos").then().statusCode(400)
+                .body("mensagem", containsString("no máximo 2"));
+    }
+
+    @Test
+    @Order(9)
+    @TestSecurity(user = "membro")
+    void painelDaPaginaInicial() {
+        // Antônio → João → Pedro: 3 gerações; Antônio (sem pais, mais antigo) é a raiz
+        given().when().get("/api/painel").then().statusCode(200)
+                .body("geracoes", equalTo(3))
+                .body("raiz.nomeCompleto", equalTo("Antônio Evangelista"))
+                .body("novosMembros", hasSize(4))
+                .body("novosMembros[0].pessoa.nomeCompleto", equalTo("Antônio Evangelista"))
+                .body("novosMembros[0].parentesco", equalTo("Pai na família"))
+                .body("linhaDoTempo[0].titulo", equalTo("Nascimento de Carla Evangelista"))
+                .body("totalFotos", equalTo(0));
+        given().when().get("/api/linha-do-tempo?ordem=antigos").then().statusCode(200)
+                .body("[0].titulo", equalTo("Nascimento de Antônio Evangelista"));
+    }
+
+    @Test
+    @Order(10)
+    @TestSecurity(user = "admin", roles = "admin")
+    void filhoDeNamoroCriaORelacionamentoDosPais() {
+        // Pais que não casaram: o filho informa que foi um namoro, e o relacionamento é criado
+        long bia = novaPessoa(pessoa("Bia Rocha", "FEMININO", "1952-04-04"), null);
+        novaPessoa(pessoa("Sofia Rocha Evangelista", "FEMININO", "1974-04-04"), relacao("FILHO_DE", joao, bia, "NAMORO"));
+        // Segundo filho dos mesmos pais: não duplica o relacionamento
+        novaPessoa(pessoa("Davi Rocha Evangelista", "MASCULINO", "1976-06-06"), relacao("FILHO_DE", bia, joao, "NAMORO"));
+
+        given().when().get("/api/pessoas/" + bia + "/arvore?acima=1&abaixo=1").then().statusCode(200)
+                .body("unioes", hasSize(1))
+                .body("unioes[0].tipo", equalTo("NAMORO"))
+                .body("unioes[0].parceiro.nomeCompleto", equalTo("João Evangelista"))
+                .body("unioes[0].filhos", hasSize(2));
+
+        // A árvore começa pelo topo da família
+        given().when().get("/api/pessoas/raiz").then().statusCode(200)
+                .body("nomeCompleto", equalTo("Antônio Evangelista"));
+
+        // Um antepassado sem data de nascimento, acima do Antônio, passa a ser o topo (mais gerações abaixo)
+        long antonio = given().when().get("/api/pessoas/" + joao).then().extract().jsonPath().getLong("pai.id");
+        novaPessoa(pessoa("Velho Zé Evangelista", "MASCULINO", null), relacao("PAI_DE", antonio, null, null));
+        given().when().get("/api/pessoas/raiz").then().statusCode(200)
+                .body("nomeCompleto", equalTo("Velho Zé Evangelista"));
+    }
+
+    // ------------------------------------------------------------------ apoio
+
+    private static Map<String, Object> pessoa(String nome, String sexo, String nascimento) {
+        Map<String, Object> p = new HashMap<>();
+        p.put("nomeCompleto", nome);
+        p.put("sexo", sexo);
+        p.put("dataNascimento", nascimento);
+        return p;
+    }
+
+    private static Map<String, Object> relacao(String tipo, long pessoaId, Long outroGenitorId, String tipoUniao) {
+        Map<String, Object> r = new HashMap<>();
+        r.put("tipo", tipo);
+        r.put("pessoaId", pessoaId);
+        r.put("outroGenitorId", outroGenitorId);
+        r.put("tipoUniao", tipoUniao);
+        return r;
+    }
+
+    private static long novaPessoa(Map<String, Object> pessoa, Map<String, Object> relacao) {
+        Map<String, Object> dados = new HashMap<>();
+        dados.put("pessoa", pessoa);
+        dados.put("relacao", relacao);
+        return solicitar("NOVA_PESSOA", dados)
+                .body("status", equalTo("APROVADA"))
+                .extract().jsonPath().getLong("pessoaCriadaId");
+    }
+
+    private static io.restassured.response.ValidatableResponse solicitar(String tipo, Map<String, Object> dados) {
+        return given().contentType(ContentType.JSON)
+                .body(Map.of("tipo", tipo, "dados", dados))
+                .when().post("/api/solicitacoes")
+                .then().statusCode(200);
+    }
+}

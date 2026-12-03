@@ -1,0 +1,54 @@
+import { Routes } from '@angular/router';
+import { adminGuard, aprovadoGuard } from './core/guards';
+
+export const routes: Routes = [
+  {
+    path: 'completar-cadastro',
+    loadComponent: () => import('./paginas/completar-cadastro').then((m) => m.CompletarCadastroPage),
+  },
+  { path: 'aguardando', loadComponent: () => import('./paginas/aguardando').then((m) => m.AguardandoPage) },
+  {
+    path: '',
+    canActivate: [aprovadoGuard],
+    children: [
+      { path: '', pathMatch: 'full', loadComponent: () => import('./paginas/inicio').then((m) => m.InicioPage) },
+      { path: 'arvore', pathMatch: 'full', loadComponent: () => import('./paginas/arvore').then((m) => m.ArvorePage) },
+      { path: 'familia', loadComponent: () => import('./paginas/familia').then((m) => m.FamiliaPage) },
+      { path: 'linha-do-tempo', loadComponent: () => import('./paginas/linha-do-tempo').then((m) => m.LinhaDoTempoPage) },
+      { path: 'memorias', loadComponent: () => import('./paginas/memorias').then((m) => m.MemoriasPage) },
+      { path: 'arvore/:id', loadComponent: () => import('./paginas/arvore').then((m) => m.ArvorePage) },
+      { path: 'pessoa/:id', loadComponent: () => import('./paginas/pessoa-detalhe').then((m) => m.PessoaDetalhePage) },
+      {
+        path: 'pessoa/:id/adicionar',
+        data: { modo: 'adicionar' },
+        loadComponent: () => import('./paginas/pessoa-form').then((m) => m.PessoaFormPage),
+      },
+      {
+        path: 'pessoa/:id/editar',
+        data: { modo: 'editar' },
+        loadComponent: () => import('./paginas/pessoa-form').then((m) => m.PessoaFormPage),
+      },
+      {
+        path: 'nova-pessoa',
+        data: { modo: 'nova' },
+        loadComponent: () => import('./paginas/pessoa-form').then((m) => m.PessoaFormPage),
+      },
+      { path: 'pessoa/:id/vinculo', loadComponent: () => import('./paginas/vinculo-form').then((m) => m.VinculoFormPage) },
+      {
+        path: 'minhas-solicitacoes',
+        loadComponent: () => import('./paginas/minhas-solicitacoes').then((m) => m.MinhasSolicitacoesPage),
+      },
+      {
+        path: 'admin',
+        canActivate: [adminGuard],
+        loadComponent: () => import('./paginas/admin').then((m) => m.AdminPage),
+      },
+      {
+        path: 'uniao/:id',
+        canActivate: [adminGuard],
+        loadComponent: () => import('./paginas/uniao-form').then((m) => m.UniaoFormPage),
+      },
+    ],
+  },
+  { path: '**', redirectTo: '' },
+];

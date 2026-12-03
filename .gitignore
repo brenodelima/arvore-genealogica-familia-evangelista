@@ -1,0 +1,18 @@
+# Backend
+backend/target/
+# Site gerado pelo "npm run build" (vai dentro do jar)
+backend/src/main/resources/META-INF/resources/
+
+# Frontend
+frontend/node_modules/
+frontend/.angular/
+frontend/dist/
+frontend/out-tsc/
+
+# Segredos do Google (docker-compose)
+.env
+
+# IDEs
+.idea/
+.vscode/
+*.iml

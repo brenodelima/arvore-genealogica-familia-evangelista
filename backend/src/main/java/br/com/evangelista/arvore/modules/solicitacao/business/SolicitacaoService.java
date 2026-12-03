@@ -1,0 +1,353 @@
+package br.com.evangelista.arvore.modules.solicitacao.business;
+
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Set;
+
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
+import jakarta.transaction.Transactional;
+import jakarta.validation.ConstraintViolation;
+import jakarta.validation.ConstraintViolationException;
+import jakarta.validation.Validator;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+
+import br.com.evangelista.arvore.core.exception.NaoEncontradoException;
+import br.com.evangelista.arvore.core.exception.NegocioException;
+import br.com.evangelista.arvore.core.security.UsuarioLogado;
+import br.com.evangelista.arvore.modules.pessoa.business.PessoaService;
+import br.com.evangelista.arvore.modules.pessoa.business.PessoaService.Papel;
+import br.com.evangelista.arvore.modules.pessoa.domain.Pessoa;
+import br.com.evangelista.arvore.modules.pessoa.domain.Sexo;
+import br.com.evangelista.arvore.modules.pessoa.dto.PessoaDados;
+import br.com.evangelista.arvore.modules.pessoa.dto.PessoaResponse;
+import br.com.evangelista.arvore.modules.pessoa.dto.PessoaResumo;
+import br.com.evangelista.arvore.modules.solicitacao.domain.Solicitacao;
+import br.com.evangelista.arvore.modules.solicitacao.domain.StatusSolicitacao;
+import br.com.evangelista.arvore.modules.solicitacao.domain.TipoSolicitacao;
+import br.com.evangelista.arvore.modules.solicitacao.dto.SolicitacaoDtos.AlteracaoPessoaDados;
+import br.com.evangelista.arvore.modules.solicitacao.dto.SolicitacaoDtos.NovaPessoaDados;
+import br.com.evangelista.arvore.modules.solicitacao.dto.SolicitacaoDtos.RelacaoDados;
+import br.com.evangelista.arvore.modules.solicitacao.dto.SolicitacaoDtos.SolicitacaoRequest;
+import br.com.evangelista.arvore.modules.solicitacao.dto.SolicitacaoDtos.SolicitacaoResponse;
+import br.com.evangelista.arvore.modules.solicitacao.dto.SolicitacaoDtos.VinculoDados;
+import br.com.evangelista.arvore.modules.uniao.business.UniaoService;
+import br.com.evangelista.arvore.modules.uniao.domain.Uniao;
+import br.com.evangelista.arvore.modules.uniao.dto.UniaoDados;
+import br.com.evangelista.arvore.modules.usuario.domain.Usuario;
+
+/**
+ * Pedidos de mudança na árvore. Membros enviam e o administrador aprova (só então a árvore muda);
+ * pedidos do próprio administrador são aplicados na hora. Os dados são validados no envio e de
+ * novo na aprovação, porque a árvore pode ter mudado nesse meio tempo.
+ */
+@ApplicationScoped
+@Transactional
+public class SolicitacaoService {
+
+    @Inject
+    UsuarioLogado usuarioLogado;
+
+    @Inject
+    ObjectMapper mapper;
+
+    @Inject
+    Validator validator;
+
+    @Inject
+    PessoaService pessoaService;
+
+    @Inject
+    UniaoService uniaoService;
+
+    public SolicitacaoResponse criar(SolicitacaoRequest req) {
+        Usuario autor = usuarioLogado.exigirAprovado();
+        Object dados = converter(req.tipo(), req.dados());
+
+        Solicitacao s = new Solicitacao();
+        s.tipo = req.tipo();
+        s.autor = autor;
+        s.dados = paraJson(dados);
+        s.observacao = req.observacao() == null || req.observacao().isBlank() ? null : req.observacao().trim();
+        s.pessoaReferencia = referencia(dados);
+        s.resumo = limitar(resumo(dados), 500);
+        s.status = StatusSolicitacao.PENDENTE;
+        s.persist();
+
+        if (autor.ehAdmin()) {
+            aplicar(s, dados, autor, "Aplicada diretamente pelo administrador.");
+        }
+        return resposta(s);
+    }
+
+    public List<SolicitacaoResponse> minhas() {
+        Usuario usuario = usuarioLogado.exigirAprovado();
+        return Solicitacao.<Solicitacao>list("autor.id = ?1 order by criadoEm desc", usuario.id)
+                .stream().map(this::resposta).toList();
+    }
+
+    public List<SolicitacaoResponse> listar(StatusSolicitacao status) {
+        usuarioLogado.exigirAdmin();
+        List<Solicitacao> lista = status == null
+                ? Solicitacao.list("order by criadoEm desc")
+                : Solicitacao.list("status = ?1 order by criadoEm", status);
+        return lista.stream().map(this::resposta).toList();
+    }
+
+    public SolicitacaoResponse aprovar(Long id, String resposta) {
+        Usuario admin = usuarioLogado.exigirAdmin();
+        Solicitacao s = pendente(id);
+        Object dados = converter(s.tipo, lerJson(s.dados));
+        aplicar(s, dados, admin, resposta);
+        return resposta(s);
+    }
+
+    public SolicitacaoResponse rejeitar(Long id, String resposta) {
+        Usuario admin = usuarioLogado.exigirAdmin();
+        Solicitacao s = pendente(id);
+        s.status = StatusSolicitacao.REJEITADA;
+        s.resposta = resposta == null || resposta.isBlank() ? null : resposta.trim();
+        s.analisadoPor = admin;
+        s.analisadoEm = LocalDateTime.now();
+        return resposta(s);
+    }
+
+    public long quantidadePendente() {
+        return Solicitacao.count("status", StatusSolicitacao.PENDENTE);
+    }
+
+    // ------------------------------------------------------------------ aplicação
+
+    private void aplicar(Solicitacao s, Object dados, Usuario admin, String resposta) {
+        if (dados instanceof NovaPessoaDados nova) {
+            PessoaDados pessoa = ajustarSexoPelaRelacao(nova.pessoa(), nova.relacao());
+            Pessoa criada = pessoaService.criar(pessoa);
+            if (nova.relacao() != null) {
+                vincular(criada, nova.relacao());
+            }
+            s.pessoaCriada = criada;
+        } else if (dados instanceof AlteracaoPessoaDados alteracao) {
+            pessoaService.atualizar(alteracao.pessoaId(), alteracao.pessoa());
+        } else if (dados instanceof VinculoDados vinculo) {
+            vincular(pessoaService.obter(vinculo.pessoaId()), vinculo.relacao());
+        }
+        s.status = StatusSolicitacao.APROVADA;
+        s.analisadoPor = admin;
+        s.analisadoEm = LocalDateTime.now();
+        s.resposta = resposta == null || resposta.isBlank() ? null : resposta.trim();
+    }
+
+    /** "sujeito é [relacao.tipo] de [relacao.pessoaId]". */
+    private void vincular(Pessoa sujeito, RelacaoDados relacao) {
+        Pessoa alvo = pessoaService.obter(relacao.pessoaId());
+        if (alvo.id.equals(sujeito.id)) {
+            throw new NegocioException("Uma pessoa não pode ter parentesco com ela mesma.");
+        }
+        switch (relacao.tipo()) {
+            case PAI_DE -> {
+                definirSexoSeDesconhecido(sujeito, Sexo.MASCULINO);
+                pessoaService.definirGenitor(alvo, sujeito, Papel.PAI);
+            }
+            case MAE_DE -> {
+                definirSexoSeDesconhecido(sujeito, Sexo.FEMININO);
+                pessoaService.definirGenitor(alvo, sujeito, Papel.MAE);
+            }
+            case FILHO_DE -> {
+                Pessoa outro = relacao.outroGenitorId() == null ? null : pessoaService.obter(relacao.outroGenitorId());
+                Papel papel = papelDoGenitor(alvo, outro);
+                pessoaService.definirGenitor(sujeito, alvo, papel);
+                if (outro != null) {
+                    if (outro.id.equals(alvo.id) || outro.id.equals(sujeito.id)) {
+                        throw new NegocioException("O outro pai/mãe precisa ser uma terceira pessoa.");
+                    }
+                    Papel papelOutro = papel == Papel.PAI ? Papel.MAE : Papel.PAI;
+                    definirSexoSeDesconhecido(outro, papelOutro == Papel.PAI ? Sexo.MASCULINO : Sexo.FEMININO);
+                    pessoaService.definirGenitor(sujeito, outro, papelOutro);
+                    // Pais que ainda não tinham um relacionamento cadastrado: cria o informado (namoro, casamento...)
+                    if (relacao.tipoUniao() != null && !temRelacionamento(alvo, outro)) {
+                        uniaoService.criar(new UniaoDados(alvo.id, outro.id, relacao.tipoUniao(), null, null, null, null));
+                    }
+                }
+            }
+            case PARCEIRO_DE -> uniaoService.criar(new UniaoDados(sujeito.id, alvo.id, relacao.tipoUniao(),
+                    relacao.dataInicio(), relacao.dataFim(), relacao.motivoFim(), null));
+        }
+    }
+
+    private static boolean temRelacionamento(Pessoa a, Pessoa b) {
+        return Uniao.daPessoa(a.id).stream().anyMatch(u -> u.parceiroDe(a.id).id.equals(b.id));
+    }
+
+    /** Em "filho de X", X é pai ou mãe conforme o sexo cadastrado (ou o oposto do outro genitor). */
+    private Papel papelDoGenitor(Pessoa genitor, Pessoa outro) {
+        if (genitor.sexo == Sexo.MASCULINO) {
+            return Papel.PAI;
+        }
+        if (genitor.sexo == Sexo.FEMININO) {
+            return Papel.MAE;
+        }
+        if (outro != null && outro.sexo != Sexo.NAO_INFORMADO) {
+            Papel papel = outro.sexo == Sexo.MASCULINO ? Papel.MAE : Papel.PAI;
+            genitor.sexo = papel == Papel.PAI ? Sexo.MASCULINO : Sexo.FEMININO;
+            return papel;
+        }
+        throw new NegocioException("Informe o sexo de " + genitor.nomeCompleto
+                + " para saber se é o pai ou a mãe.");
+    }
+
+    private static void definirSexoSeDesconhecido(Pessoa pessoa, Sexo sexo) {
+        if (pessoa.sexo == null || pessoa.sexo == Sexo.NAO_INFORMADO) {
+            pessoa.sexo = sexo;
+        }
+    }
+
+    /** Quem é cadastrado como "pai de"/"mãe de" já nasce com o sexo correspondente. */
+    private static PessoaDados ajustarSexoPelaRelacao(PessoaDados p, RelacaoDados relacao) {
+        if (relacao == null || (p.sexo() != null && p.sexo() != Sexo.NAO_INFORMADO)) {
+            return p;
+        }
+        Sexo sexo = switch (relacao.tipo()) {
+            case PAI_DE -> Sexo.MASCULINO;
+            case MAE_DE -> Sexo.FEMININO;
+            default -> p.sexo();
+        };
+        return new PessoaDados(p.nomeCompleto(), p.apelido(), sexo, p.dataNascimento(), p.localNascimento(),
+                p.falecido(), p.dataFalecimento(), p.localFalecimento(), p.telefone(), p.biografia(),
+                p.paiId(), p.maeId());
+    }
+
+    // ------------------------------------------------------------------ leitura e validação dos dados
+
+    private Object converter(TipoSolicitacao tipo, JsonNode json) {
+        if (tipo == null || json == null || json.isNull()) {
+            throw new NegocioException("Solicitação sem dados.");
+        }
+        Class<?> classe = switch (tipo) {
+            case NOVA_PESSOA -> NovaPessoaDados.class;
+            case ALTERACAO_PESSOA -> AlteracaoPessoaDados.class;
+            case NOVO_VINCULO -> VinculoDados.class;
+        };
+        Object dados;
+        try {
+            dados = mapper.treeToValue(json, classe);
+        } catch (JsonProcessingException | IllegalArgumentException e) {
+            throw new NegocioException("Os dados da solicitação estão em formato inválido.");
+        }
+        Set<ConstraintViolation<Object>> erros = validator.validate(dados);
+        if (!erros.isEmpty()) {
+            throw new ConstraintViolationException(erros);
+        }
+        // Confere que as pessoas citadas existem
+        if (dados instanceof NovaPessoaDados nova) {
+            conferirPessoas(nova.pessoa().paiId(), nova.pessoa().maeId());
+            conferirRelacao(nova.relacao());
+        } else if (dados instanceof AlteracaoPessoaDados alteracao) {
+            conferirPessoas(alteracao.pessoaId(), alteracao.pessoa().paiId(), alteracao.pessoa().maeId());
+        } else if (dados instanceof VinculoDados vinculo) {
+            conferirPessoas(vinculo.pessoaId());
+            conferirRelacao(vinculo.relacao());
+            if (vinculo.pessoaId().equals(vinculo.relacao().pessoaId())) {
+                throw new NegocioException("Escolha duas pessoas diferentes para o vínculo.");
+            }
+        }
+        return dados;
+    }
+
+    private void conferirRelacao(RelacaoDados relacao) {
+        if (relacao != null) {
+            conferirPessoas(relacao.pessoaId(), relacao.outroGenitorId());
+        }
+    }
+
+    private void conferirPessoas(Long... ids) {
+        for (Long id : ids) {
+            if (id != null && Pessoa.findById(id) == null) {
+                throw new NegocioException("A pessoa " + id + " não está cadastrada na árvore.");
+            }
+        }
+    }
+
+    private Pessoa referencia(Object dados) {
+        Long id = null;
+        if (dados instanceof NovaPessoaDados nova && nova.relacao() != null) {
+            id = nova.relacao().pessoaId();
+        } else if (dados instanceof AlteracaoPessoaDados alteracao) {
+            id = alteracao.pessoaId();
+        } else if (dados instanceof VinculoDados vinculo) {
+            id = vinculo.pessoaId();
+        }
+        return id == null ? null : Pessoa.findById(id);
+    }
+
+    private String resumo(Object dados) {
+        if (dados instanceof NovaPessoaDados nova) {
+            String texto = "Novo familiar: " + nova.pessoa().nomeCompleto().trim();
+            return nova.relacao() == null ? texto : texto + " (" + descrever(nova.relacao()) + ")";
+        }
+        if (dados instanceof AlteracaoPessoaDados alteracao) {
+            return "Informações sobre " + nome(alteracao.pessoaId());
+        }
+        VinculoDados vinculo = (VinculoDados) dados;
+        return nome(vinculo.pessoaId()) + " é " + descrever(vinculo.relacao());
+    }
+
+    private String descrever(RelacaoDados r) {
+        String alvo = nome(r.pessoaId());
+        return switch (r.tipo()) {
+            case PAI_DE -> "pai de " + alvo;
+            case MAE_DE -> "mãe de " + alvo;
+            case FILHO_DE -> "filho(a) de " + alvo + (r.outroGenitorId() == null ? "" : " e " + nome(r.outroGenitorId()));
+            case PARCEIRO_DE -> "parceiro(a) de " + alvo;
+        };
+    }
+
+    private String nome(Long pessoaId) {
+        Pessoa p = Pessoa.findById(pessoaId);
+        return p == null ? "#" + pessoaId : p.nomeCompleto;
+    }
+
+    private Solicitacao pendente(Long id) {
+        Solicitacao s = Solicitacao.findById(id);
+        if (s == null) {
+            throw new NaoEncontradoException("Solicitação " + id + " não encontrada.");
+        }
+        if (s.status != StatusSolicitacao.PENDENTE) {
+            throw new NegocioException("Esta solicitação já foi analisada.");
+        }
+        return s;
+    }
+
+    private SolicitacaoResponse resposta(Solicitacao s) {
+        PessoaResponse atual = s.tipo == TipoSolicitacao.ALTERACAO_PESSOA
+                && s.status == StatusSolicitacao.PENDENTE && s.pessoaReferencia != null
+                ? PessoaResponse.de(s.pessoaReferencia)
+                : null;
+        return new SolicitacaoResponse(s.id, s.tipo, s.status, s.resumo, lerJson(s.dados), s.observacao,
+                s.resposta, s.autor.id, s.autor.nomeCompleto, s.autor.email, PessoaResumo.de(s.pessoaReferencia),
+                atual, s.pessoaCriada == null ? null : s.pessoaCriada.id,
+                s.analisadoPor == null ? null : s.analisadoPor.nomeCompleto, s.criadoEm, s.analisadoEm);
+    }
+
+    private String paraJson(Object dados) {
+        try {
+            return mapper.writeValueAsString(dados);
+        } catch (JsonProcessingException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private JsonNode lerJson(String json) {
+        try {
+            return mapper.readTree(json);
+        } catch (JsonProcessingException e) {
+            throw new IllegalStateException("Dados da solicitação corrompidos", e);
+        }
+    }
+
+    private static String limitar(String texto, int tamanho) {
+        return texto.length() <= tamanho ? texto : texto.substring(0, tamanho - 1) + "…";
+    }
+}

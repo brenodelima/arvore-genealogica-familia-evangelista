@@ -1,0 +1,28 @@
+# Infraestrutura da Árvore Evangelista: banco PostgreSQL
+#
+#   docker compose up -d
+#
+# Postgres:  localhost:5432  (banco "arvore", usuário "arvore", senha "arvore")
+#
+# O login (Keycloak) é o mesmo dos projetos Bravuz e Libre: o realm "familia-evangelista"
+# fica no Keycloak de C:\Workspace-Estudo\gestao-bravuz-libre\infra\docker-compose.dev.yml
+#   Console:  http://localhost:8180/auth/admin  (admin / admin)
+# O realm e o tema de login continuam nesta pasta (keycloak/ e infra/keycloak-tema/);
+# aquele docker-compose os monta daqui. Veja o README, seção "Login (Keycloak)".
+
+services:
+  postgres:
+    image: postgres:16
+    container_name: arvore-postgres
+    environment:
+      POSTGRES_DB: arvore
+      POSTGRES_USER: arvore
+      POSTGRES_PASSWORD: arvore
+    ports:
+      - "5432:5432"
+    volumes:
+      - arvore-postgres:/var/lib/postgresql/data
+      - ./infra/postgres-init.sql:/docker-entrypoint-initdb.d/01-keycloak.sql:ro
+
+volumes:
+  arvore-postgres:
