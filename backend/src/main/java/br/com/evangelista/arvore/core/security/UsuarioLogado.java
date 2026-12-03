@@ -28,8 +28,9 @@ public class UsuarioLogado {
     @Inject
     SecurityIdentity identidade;
 
-    @ConfigProperty(name = "arvore.admin.emails", defaultValue = "")
-    String emailsAdministradores;
+    /** Vazio (ou ausente) = ninguém vira administrador pelo e-mail, só pelo papel "admin". */
+    @ConfigProperty(name = "arvore.admin.emails")
+    Optional<String> emailsAdministradores;
 
     private Long usuarioId;
 
@@ -94,7 +95,7 @@ public class UsuarioLogado {
         if (email == null) {
             return false;
         }
-        Set<String> emails = Arrays.stream(emailsAdministradores.split(","))
+        Set<String> emails = Arrays.stream(emailsAdministradores.orElse("").split(","))
                 .map(String::trim)
                 .map(String::toLowerCase)
                 .filter(s -> !s.isEmpty())
