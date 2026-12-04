@@ -2,7 +2,7 @@ export type Sexo = 'MASCULINO' | 'FEMININO' | 'NAO_INFORMADO';
 export type TipoUniao = 'CASAMENTO' | 'UNIAO_ESTAVEL' | 'NAMORO' | 'RELACIONAMENTO_EVENTUAL' | 'OUTRO';
 export type MotivoFimUniao = 'DIVORCIO' | 'SEPARACAO' | 'VIUVEZ' | 'OUTRO';
 export type TipoRelacao = 'PAI_DE' | 'MAE_DE' | 'FILHO_DE' | 'PARCEIRO_DE';
-export type TipoSolicitacao = 'NOVA_PESSOA' | 'ALTERACAO_PESSOA' | 'NOVO_VINCULO' | 'EXCLUSAO_PESSOA';
+export type TipoSolicitacao = 'NOVA_PESSOA' | 'ALTERACAO_PESSOA' | 'NOVO_VINCULO' | 'EXCLUSAO_PESSOA' | 'CORRECAO_VINCULO';
 export type StatusSolicitacao = 'PENDENTE' | 'APROVADA' | 'REJEITADA';
 export type StatusUsuario = 'CADASTRO_INCOMPLETO' | 'AGUARDANDO_APROVACAO' | 'APROVADO' | 'REJEITADO';
 

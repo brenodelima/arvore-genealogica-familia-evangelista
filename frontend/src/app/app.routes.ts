@@ -41,6 +41,11 @@ export const routes: Routes = [
       },
       { path: 'pessoa/:id/vinculo', canActivate: [aprovadoGuard], loadComponent: () => import('./paginas/vinculo-form').then((m) => m.VinculoFormPage) },
       {
+        path: 'pessoa/:id/corrigir',
+        canActivate: [aprovadoGuard],
+        loadComponent: () => import('./paginas/corrigir-vinculos').then((m) => m.CorrigirVinculosPage),
+      },
+      {
         path: 'minhas-solicitacoes',
         canActivate: [aprovadoGuard],
         loadComponent: () => import('./paginas/minhas-solicitacoes').then((m) => m.MinhasSolicitacoesPage),

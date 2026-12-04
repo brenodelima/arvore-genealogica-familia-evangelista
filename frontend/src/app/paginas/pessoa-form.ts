@@ -253,7 +253,8 @@ export class PessoaFormPage {
     }
     this.executar(this.api.solicitar('NOVA_PESSOA', { pessoa, relacao }, textoOuNulo(this.observacao)), (s) => {
       if (s.status === 'APROVADA' && s.pessoaCriadaId) {
-        this.router.navigate(['/pessoa', ref?.pessoa.id ?? s.pessoaCriadaId]);
+        // Fica na página de quem acabou de ser cadastrado (voltar para o pai/mãe confundia e causava cadastros errados)
+        this.router.navigate(['/pessoa', s.pessoaCriadaId]);
       } else {
         this.enviado.set(`Pronto! "${pessoa.nomeCompleto}" foi enviado(a) para aprovação do administrador.`);
       }

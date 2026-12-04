@@ -51,6 +51,7 @@ export function rotuloTipoSolicitacao(tipo: TipoSolicitacao): string {
     ALTERACAO_PESSOA: 'Informações extras',
     NOVO_VINCULO: 'Novo vínculo',
     EXCLUSAO_PESSOA: 'Pedido de exclusão',
+    CORRECAO_VINCULO: 'Correção de vínculo',
   }[tipo];
 }
 

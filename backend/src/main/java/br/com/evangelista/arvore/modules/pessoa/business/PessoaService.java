@@ -76,6 +76,29 @@ public class PessoaService {
         }
     }
 
+    /**
+     * Correção: põe outra pessoa como pai/mãe (novo) ou deixa sem (novo null), mesmo que já houvesse alguém.
+     * Valida as mesmas regras do cadastro (sexo, ciclos, datas).
+     */
+    public void trocarGenitor(Pessoa filho, Pessoa novo, Papel papel) {
+        if (novo != null) {
+            Pessoa outroGenitor = papel == Papel.PAI ? filho.mae : filho.pai;
+            if (outroGenitor != null && outroGenitor.id.equals(novo.id)) {
+                throw new NegocioException(novo.nomeCompleto + " já está como " + (papel == Papel.PAI ? "mãe" : "pai")
+                        + " de " + filho.nomeCompleto + ".");
+            }
+            if (novo.sexo == null || novo.sexo == Sexo.NAO_INFORMADO) {
+                novo.sexo = papel == Papel.PAI ? Sexo.MASCULINO : Sexo.FEMININO;
+            }
+            validarGenitor(filho, novo, papel);
+        }
+        if (papel == Papel.PAI) {
+            filho.pai = novo;
+        } else {
+            filho.mae = novo;
+        }
+    }
+
     public void excluir(Long id) {
         Pessoa pessoa = obter(id);
         Pessoa.update("pai = null where pai.id = ?1", id);

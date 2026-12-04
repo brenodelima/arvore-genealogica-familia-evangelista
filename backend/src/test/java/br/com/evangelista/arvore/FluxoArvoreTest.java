@@ -318,6 +318,64 @@ class FluxoArvoreTest {
         given().when().get("/api/parentesco?a=" + joao + "&b=999999").then().statusCode(404);
     }
 
+    @Test
+    @Order(14)
+    @TestSecurity(user = "admin", roles = "admin")
+    void administradorCorrigeVinculosNaHora() {
+        long zeca = novaPessoa(pessoa("Zeca Errado", null, "1941-01-01"), null);
+
+        // Pai trocado por engano e depois desfeito; o novo pai ganha o sexo masculino
+        corrigir(Map.of("operacao", "TROCAR_PAI", "pessoaId", pedro, "outroId", zeca))
+                .body("status", equalTo("APROVADA"))
+                .body("resumo", equalTo("Trocar o pai de Pedro Evangelista: João Evangelista → Zeca Errado"));
+        given().when().get("/api/pessoas/" + pedro).then()
+                .body("pai.nomeCompleto", equalTo("Zeca Errado")).body("pai.sexo", equalTo("MASCULINO"));
+        corrigir(Map.of("operacao", "TROCAR_PAI", "pessoaId", pedro, "outroId", joao)).body("status", equalTo("APROVADA"));
+        given().contentType(ContentType.JSON)
+                .body(Map.of("tipo", "CORRECAO_VINCULO", "dados", Map.of("operacao", "TROCAR_PAI", "pessoaId", pedro, "outroId", joao)))
+                .when().post("/api/solicitacoes").then().statusCode(400).body("mensagem", containsString("Nada muda"));
+        // As regras do cadastro continuam valendo: Pedro não pode ser pai do próprio pai
+        given().contentType(ContentType.JSON)
+                .body(Map.of("tipo", "CORRECAO_VINCULO", "dados", Map.of("operacao", "TROCAR_PAI", "pessoaId", joao, "outroId", pedro)))
+                .when().post("/api/solicitacoes").then().statusCode(400);
+
+        // Filho tirado da mãe e devolvido
+        corrigir(Map.of("operacao", "REMOVER_FILHO", "pessoaId", pedro, "outroId", maria))
+                .body("resumo", equalTo("Pedro Evangelista não é filho(a) de Maria Souza"));
+        given().when().get("/api/pessoas/" + pedro).then().body("mae", nullValue());
+        corrigir(Map.of("operacao", "TROCAR_MAE", "pessoaId", pedro, "outroId", maria))
+                .body("resumo", equalTo("Definir Maria Souza como mãe de Pedro Evangelista"));
+
+        // Tipo do relacionamento mudado e removido
+        long uniao = given().when().get("/api/pessoas/" + joao + "/arvore?acima=0&abaixo=1").then()
+                .extract().jsonPath().getLong("unioes.find { it.parceiro?.nomeCompleto == 'Maria Souza' }.uniaoId");
+        corrigir(Map.of("operacao", "MUDAR_TIPO_RELACIONAMENTO", "uniaoId", uniao, "tipoUniao", "NAMORO"))
+                .body("resumo", containsString("Maria Souza")).body("resumo", containsString("para namoro"));
+        given().when().get("/api/unioes/" + uniao).then().body("tipo", equalTo("NAMORO"));
+        corrigir(Map.of("operacao", "MUDAR_TIPO_RELACIONAMENTO", "uniaoId", uniao, "tipoUniao", "CASAMENTO"));
+
+        long tempoUniao = given().contentType(ContentType.JSON)
+                .body(Map.of("pessoaAId", zeca, "pessoaBId", ana, "tipo", "NAMORO"))
+                .when().post("/api/unioes").then().statusCode(200).extract().jsonPath().getLong("id");
+        corrigir(Map.of("operacao", "REMOVER_RELACIONAMENTO", "uniaoId", tempoUniao));
+        given().when().get("/api/unioes/" + tempoUniao).then().statusCode(404);
+        given().when().delete("/api/pessoas/" + zeca).then().statusCode(204);
+    }
+
+    @Test
+    @Order(15)
+    @TestSecurity(user = "membro")
+    void correcaoDeMembroEsperaOAdministrador() {
+        corrigir(Map.of("operacao", "TROCAR_PAI", "pessoaId", pedro))
+                .body("status", equalTo("PENDENTE"))
+                .body("resumo", equalTo("Remover o pai de Pedro Evangelista (João Evangelista)"));
+        given().when().get("/api/pessoas/" + pedro).then().body("pai.nomeCompleto", equalTo("João Evangelista"));
+    }
+
+    private static io.restassured.response.ValidatableResponse corrigir(Map<String, Object> dados) {
+        return solicitar("CORRECAO_VINCULO", dados);
+    }
+
     // ------------------------------------------------------------------ apoio
 
     private static Map<String, Object> pessoa(String nome, String sexo, String nascimento) {

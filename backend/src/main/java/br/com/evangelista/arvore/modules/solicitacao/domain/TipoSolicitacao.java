@@ -11,5 +11,7 @@ public enum TipoSolicitacao {
     /** Ligar duas pessoas já cadastradas (pai/mãe/filho/relacionamento). */
     NOVO_VINCULO,
     /** Pedido de membro para excluir um familiar (só o administrador exclui). */
-    EXCLUSAO_PESSOA
+    EXCLUSAO_PESSOA,
+    /** Corrigir um vínculo cadastrado errado: trocar/remover pai ou mãe, tirar um filho, remover ou mudar um relacionamento. */
+    CORRECAO_VINCULO
 }

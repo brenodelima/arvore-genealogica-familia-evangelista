@@ -12,6 +12,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import br.com.evangelista.arvore.modules.pessoa.dto.PessoaDados;
 import br.com.evangelista.arvore.modules.pessoa.dto.PessoaResponse;
 import br.com.evangelista.arvore.modules.pessoa.dto.PessoaResumo;
+import br.com.evangelista.arvore.modules.solicitacao.domain.OperacaoCorrecao;
 import br.com.evangelista.arvore.modules.solicitacao.domain.StatusSolicitacao;
 import br.com.evangelista.arvore.modules.solicitacao.domain.TipoRelacao;
 import br.com.evangelista.arvore.modules.solicitacao.domain.TipoSolicitacao;
@@ -66,6 +67,19 @@ public final class SolicitacaoDtos {
     /** Pedido para excluir um familiar; o motivo vai na observação da solicitação. */
     public record ExclusaoPessoaDados(
             @NotNull(message = "Informe a pessoa.") Long pessoaId) {
+    }
+
+    /**
+     * Correção de vínculo. Campos usados por operação:
+     * TROCAR_PAI/TROCAR_MAE: pessoaId e outroId (vazio = remover); REMOVER_FILHO: pessoaId (o filho) e outroId (o pai ou a mãe);
+     * REMOVER_RELACIONAMENTO: uniaoId; MUDAR_TIPO_RELACIONAMENTO: uniaoId e tipoUniao.
+     */
+    public record CorrecaoVinculoDados(
+            @NotNull(message = "Informe o que corrigir.") OperacaoCorrecao operacao,
+            Long pessoaId,
+            Long outroId,
+            Long uniaoId,
+            TipoUniao tipoUniao) {
     }
 
     public record AnaliseRequest(@Size(max = 2000) String resposta) {

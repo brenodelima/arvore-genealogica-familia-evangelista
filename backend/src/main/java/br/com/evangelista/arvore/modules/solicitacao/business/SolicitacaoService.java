@@ -25,10 +25,12 @@ import br.com.evangelista.arvore.modules.pessoa.domain.Sexo;
 import br.com.evangelista.arvore.modules.pessoa.dto.PessoaDados;
 import br.com.evangelista.arvore.modules.pessoa.dto.PessoaResponse;
 import br.com.evangelista.arvore.modules.pessoa.dto.PessoaResumo;
+import br.com.evangelista.arvore.modules.solicitacao.domain.OperacaoCorrecao;
 import br.com.evangelista.arvore.modules.solicitacao.domain.Solicitacao;
 import br.com.evangelista.arvore.modules.solicitacao.domain.StatusSolicitacao;
 import br.com.evangelista.arvore.modules.solicitacao.domain.TipoSolicitacao;
 import br.com.evangelista.arvore.modules.solicitacao.dto.SolicitacaoDtos.AlteracaoPessoaDados;
+import br.com.evangelista.arvore.modules.solicitacao.dto.SolicitacaoDtos.CorrecaoVinculoDados;
 import br.com.evangelista.arvore.modules.solicitacao.dto.SolicitacaoDtos.ExclusaoPessoaDados;
 import br.com.evangelista.arvore.modules.solicitacao.dto.SolicitacaoDtos.NovaPessoaDados;
 import br.com.evangelista.arvore.modules.solicitacao.dto.SolicitacaoDtos.RelacaoDados;
@@ -36,6 +38,7 @@ import br.com.evangelista.arvore.modules.solicitacao.dto.SolicitacaoDtos.Solicit
 import br.com.evangelista.arvore.modules.solicitacao.dto.SolicitacaoDtos.SolicitacaoResponse;
 import br.com.evangelista.arvore.modules.solicitacao.dto.SolicitacaoDtos.VinculoDados;
 import br.com.evangelista.arvore.modules.uniao.business.UniaoService;
+import br.com.evangelista.arvore.modules.uniao.domain.TipoUniao;
 import br.com.evangelista.arvore.modules.uniao.domain.Uniao;
 import br.com.evangelista.arvore.modules.uniao.dto.UniaoDados;
 import br.com.evangelista.arvore.modules.usuario.domain.Usuario;
@@ -138,6 +141,8 @@ public class SolicitacaoService {
             pessoaService.atualizar(alteracao.pessoaId(), alteracao.pessoa());
         } else if (dados instanceof VinculoDados vinculo) {
             vincular(pessoaService.obter(vinculo.pessoaId()), vinculo.relacao());
+        } else if (dados instanceof CorrecaoVinculoDados correcao) {
+            corrigir(correcao);
         } else if (dados instanceof ExclusaoPessoaDados exclusao) {
             // A solicitação deixa de apontar para a pessoa antes de ela sumir (o resumo guarda o nome)
             s.pessoaReferencia = null;
@@ -147,6 +152,114 @@ public class SolicitacaoService {
         s.analisadoPor = admin;
         s.analisadoEm = LocalDateTime.now();
         s.resposta = resposta == null || resposta.isBlank() ? null : resposta.trim();
+    }
+
+    private void corrigir(CorrecaoVinculoDados c) {
+        switch (c.operacao()) {
+            case TROCAR_PAI, TROCAR_MAE -> {
+                Pessoa pessoa = pessoaService.obter(c.pessoaId());
+                Pessoa novo = c.outroId() == null ? null : pessoaService.obter(c.outroId());
+                pessoaService.trocarGenitor(pessoa, novo, c.operacao() == OperacaoCorrecao.TROCAR_PAI ? Papel.PAI : Papel.MAE);
+            }
+            case REMOVER_FILHO -> {
+                Pessoa filho = pessoaService.obter(c.pessoaId());
+                if (filho.pai != null && filho.pai.id.equals(c.outroId())) {
+                    filho.pai = null;
+                } else if (filho.mae != null && filho.mae.id.equals(c.outroId())) {
+                    filho.mae = null;
+                } else {
+                    throw new NegocioException(filho.nomeCompleto + " já não está como filho(a) de " + nome(c.outroId()) + ".");
+                }
+            }
+            case REMOVER_RELACIONAMENTO -> uniaoService.excluir(c.uniaoId());
+            case MUDAR_TIPO_RELACIONAMENTO -> uniaoService.obter(c.uniaoId()).tipo = c.tipoUniao();
+        }
+    }
+
+    /** Confere os campos que cada correção precisa e que ela muda alguma coisa. */
+    private void conferirCorrecao(CorrecaoVinculoDados c) {
+        switch (c.operacao()) {
+            case TROCAR_PAI, TROCAR_MAE -> {
+                Pessoa pessoa = obrigatoria(c.pessoaId());
+                conferirPessoas(c.outroId());
+                if (c.pessoaId().equals(c.outroId())) {
+                    throw new NegocioException("Uma pessoa não pode ser pai ou mãe de si mesma.");
+                }
+                Pessoa atual = c.operacao() == OperacaoCorrecao.TROCAR_PAI ? pessoa.pai : pessoa.mae;
+                if (java.util.Objects.equals(atual == null ? null : atual.id, c.outroId())) {
+                    throw new NegocioException("Nada muda: já está assim.");
+                }
+            }
+            case REMOVER_FILHO -> {
+                Pessoa filho = obrigatoria(c.pessoaId());
+                obrigatoria(c.outroId());
+                boolean ehGenitor = (filho.pai != null && filho.pai.id.equals(c.outroId()))
+                        || (filho.mae != null && filho.mae.id.equals(c.outroId()));
+                if (!ehGenitor) {
+                    throw new NegocioException(filho.nomeCompleto + " não está como filho(a) de " + nome(c.outroId()) + ".");
+                }
+            }
+            case REMOVER_RELACIONAMENTO, MUDAR_TIPO_RELACIONAMENTO -> {
+                if (c.uniaoId() == null || Uniao.findById(c.uniaoId()) == null) {
+                    throw new NegocioException("Relacionamento não encontrado.");
+                }
+                if (c.operacao() == OperacaoCorrecao.MUDAR_TIPO_RELACIONAMENTO) {
+                    if (c.tipoUniao() == null || c.tipoUniao() == TipoUniao.OUTRO) {
+                        throw new NegocioException("Escolha o tipo do relacionamento.");
+                    }
+                    if (Uniao.<Uniao>findById(c.uniaoId()).tipo == c.tipoUniao()) {
+                        throw new NegocioException("Nada muda: o relacionamento já é desse tipo.");
+                    }
+                }
+            }
+        }
+    }
+
+    private Pessoa obrigatoria(Long id) {
+        if (id == null) {
+            throw new NegocioException("Informe a pessoa.");
+        }
+        Pessoa p = Pessoa.findById(id);
+        if (p == null) {
+            throw new NegocioException("A pessoa " + id + " não está cadastrada na árvore.");
+        }
+        return p;
+    }
+
+    private String resumoCorrecao(CorrecaoVinculoDados c) {
+        return switch (c.operacao()) {
+            case TROCAR_PAI, TROCAR_MAE -> {
+                boolean pai = c.operacao() == OperacaoCorrecao.TROCAR_PAI;
+                Pessoa pessoa = Pessoa.findById(c.pessoaId());
+                Pessoa atual = pai ? pessoa.pai : pessoa.mae;
+                String papel = pai ? "o pai" : "a mãe";
+                if (c.outroId() == null) {
+                    yield "Remover " + papel + " de " + pessoa.nomeCompleto + " (" + atual.nomeCompleto + ")";
+                }
+                if (atual == null) {
+                    yield "Definir " + nome(c.outroId()) + " como " + (pai ? "pai" : "mãe") + " de " + pessoa.nomeCompleto;
+                }
+                yield "Trocar " + papel + " de " + pessoa.nomeCompleto + ": " + atual.nomeCompleto + " → " + nome(c.outroId());
+            }
+            case REMOVER_FILHO -> nome(c.pessoaId()) + " não é filho(a) de " + nome(c.outroId());
+            case REMOVER_RELACIONAMENTO -> "Remover o relacionamento entre " + casal(c.uniaoId());
+            case MUDAR_TIPO_RELACIONAMENTO -> "Mudar o relacionamento entre " + casal(c.uniaoId()) + " para "
+                    + rotuloUniao(c.tipoUniao());
+        };
+    }
+
+    private static String casal(Long uniaoId) {
+        Uniao u = Uniao.findById(uniaoId);
+        return u.pessoaA.nomeCompleto + " e " + u.pessoaB.nomeCompleto;
+    }
+
+    private static String rotuloUniao(TipoUniao tipo) {
+        return switch (tipo) {
+            case UNIAO_ESTAVEL -> "união estável";
+            case NAMORO -> "namoro";
+            case RELACIONAMENTO_EVENTUAL -> "relacionamento eventual";
+            default -> "relacionamento";
+        };
     }
 
     /** "sujeito é [relacao.tipo] de [relacao.pessoaId]". */
@@ -239,6 +352,7 @@ public class SolicitacaoService {
             case ALTERACAO_PESSOA -> AlteracaoPessoaDados.class;
             case NOVO_VINCULO -> VinculoDados.class;
             case EXCLUSAO_PESSOA -> ExclusaoPessoaDados.class;
+            case CORRECAO_VINCULO -> CorrecaoVinculoDados.class;
         };
         Object dados;
         try {
@@ -264,6 +378,8 @@ public class SolicitacaoService {
             }
         } else if (dados instanceof ExclusaoPessoaDados exclusao) {
             conferirPessoas(exclusao.pessoaId());
+        } else if (dados instanceof CorrecaoVinculoDados correcao) {
+            conferirCorrecao(correcao);
         }
         return dados;
     }
@@ -292,6 +408,9 @@ public class SolicitacaoService {
             id = vinculo.pessoaId();
         } else if (dados instanceof ExclusaoPessoaDados exclusao) {
             id = exclusao.pessoaId();
+        } else if (dados instanceof CorrecaoVinculoDados correcao) {
+            id = correcao.pessoaId() != null ? correcao.pessoaId()
+                    : correcao.uniaoId() == null ? null : Uniao.<Uniao>findById(correcao.uniaoId()).pessoaA.id;
         }
         return id == null ? null : Pessoa.findById(id);
     }
@@ -306,6 +425,9 @@ public class SolicitacaoService {
         }
         if (dados instanceof ExclusaoPessoaDados exclusao) {
             return "Excluir " + nome(exclusao.pessoaId()) + " da árvore";
+        }
+        if (dados instanceof CorrecaoVinculoDados correcao) {
+            return resumoCorrecao(correcao);
         }
         VinculoDados vinculo = (VinculoDados) dados;
         return nome(vinculo.pessoaId()) + " é " + descrever(vinculo.relacao());

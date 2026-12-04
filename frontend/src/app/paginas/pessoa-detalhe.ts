@@ -32,6 +32,7 @@ import { anos, iniciais, mensagemDeErro, periodo, rotuloMotivoFim, rotuloSexo, r
           @if (sessao.podeEditar()) {
             <a class="btn secundario pequeno" [routerLink]="['/pessoa', p.id, 'adicionar']">+ Adicionar familiar</a>
             <a class="btn secundario pequeno" [routerLink]="['/pessoa', p.id, 'vinculo']">Ligar a alguém já cadastrado</a>
+            <a class="btn secundario pequeno" [routerLink]="['/pessoa', p.id, 'corrigir']">Corrigir vínculos</a>
             <a class="btn secundario pequeno" [routerLink]="['/pessoa', p.id, 'editar']">
               {{ sessao.admin() ? 'Editar dados' : 'Sugerir informações / correções' }}
             </a>
