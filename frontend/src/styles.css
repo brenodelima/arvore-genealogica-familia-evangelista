@@ -194,3 +194,13 @@ html:has(.visor) .topo { z-index: auto; }
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
   main > :not(router-outlet) { animation: none !important; }
 }
+
+/* Balão com o nome completo ao passar o mouse (componentes/dica.ts) */
+.dica-flutuante {
+  position: fixed; z-index: 1000; pointer-events: none; max-width: 320px;
+  padding: 6px 12px; border-radius: 10px;
+  background: var(--marinho, #13233f); color: #fff; font-size: .85rem; font-weight: 600; line-height: 1.3;
+  box-shadow: 0 6px 18px rgba(12, 24, 45, .25);
+  animation: dica-entra .12s ease-out;
+}
+@keyframes dica-entra { from { opacity: 0; transform: translateY(3px); } }

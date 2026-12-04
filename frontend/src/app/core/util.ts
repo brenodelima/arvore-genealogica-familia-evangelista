@@ -74,6 +74,42 @@ export function anos(p: { dataNascimento: string | null; falecido: boolean; data
   return p.falecido ? '✝' : '';
 }
 
+type ComDatas = { dataNascimento: string | null; falecido: boolean; dataFalecimento: string | null };
+
+/** Data "AAAA-MM-DD" em [ano, mês, dia], sem fuso horário (new Date("AAAA-MM-DD") pode cair no dia anterior). */
+function partesData(data: string): [number, number, number] {
+  const [a, m, d] = data.substring(0, 10).split('-').map(Number);
+  return [a, m, d];
+}
+
+/**
+ * Idade em anos completos: hoje, para quem está vivo; congelada na data do falecimento, para quem já faleceu.
+ * null quando não dá para saber (sem nascimento, ou falecido sem a data do falecimento).
+ */
+export function idade(p: ComDatas, hoje: Date = new Date()): number | null {
+  if (!p.dataNascimento) return null;
+  let fim: [number, number, number];
+  if (p.falecido || p.dataFalecimento) {
+    if (!p.dataFalecimento) return null;
+    fim = partesData(p.dataFalecimento);
+  } else {
+    fim = [hoje.getFullYear(), hoje.getMonth() + 1, hoje.getDate()];
+  }
+  const [an, mn, dn] = partesData(p.dataNascimento);
+  let anos = fim[0] - an;
+  if (fim[1] < mn || (fim[1] === mn && fim[2] < dn)) anos--;
+  return anos >= 0 ? anos : null;
+}
+
+/** "28 anos", "1 ano", "menos de 1 ano" (vivos) ou "faleceu aos 80 anos" (falecidos); '' se não dá para saber. */
+export function textoIdade(p: ComDatas, hoje: Date = new Date()): string {
+  const i = idade(p, hoje);
+  if (i === null) return '';
+  const quanto = i === 0 ? 'menos de 1 ano' : i === 1 ? '1 ano' : `${i} anos`;
+  if (!(p.falecido || p.dataFalecimento)) return quanto;
+  return i === 0 ? 'faleceu com menos de 1 ano' : `faleceu aos ${quanto}`;
+}
+
 export function periodo(inicio: string | null, fim: string | null): string {
   const i = inicio?.substring(0, 4);
   const f = fim?.substring(0, 4);

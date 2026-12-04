@@ -5,7 +5,7 @@ import { IconeComponent } from '../componentes/icone';
 import { ApiService } from '../core/api.service';
 import { SessaoService } from '../core/sessao.service';
 import { PessoaResumo } from '../core/models';
-import { anos, iniciais, mensagemDeErro } from '../core/util';
+import { anos, iniciais, mensagemDeErro, textoIdade } from '../core/util';
 
 type Filtro = 'todos' | 'vivos' | 'falecidos';
 
@@ -52,6 +52,7 @@ type Filtro = 'todos' | 'vivos' | 'falecidos';
               <b>{{ p.nomeCompleto }}</b>
             }
             <small>{{ anos(p) || 'datas não informadas' }}</small>
+            @if (textoIdade(p); as i) { <small class="idade">{{ i }}</small> }
           </a>
         } @empty {
           <p class="vazio">Ninguém encontrado.</p>
@@ -82,6 +83,7 @@ type Filtro = 'todos' | 'vivos' | 'falecidos';
     b { font-size: .92rem; line-height: 1.25; }
     i { font-size: .78rem; color: var(--cinza); font-style: normal; line-height: 1.25; }
     small { font-size: .78rem; color: #a87a2c; font-weight: 600; }
+    small.idade { color: var(--cinza); font-weight: 500; margin-top: -2px; }
   `,
 })
 export class FamiliaPage {
@@ -100,6 +102,7 @@ export class FamiliaPage {
   ];
   protected readonly iniciais = iniciais;
   protected readonly anos = anos;
+  protected readonly textoIdade = textoIdade;
 
   protected readonly visiveis = computed(() => {
     const t = normalizar(this.termo());

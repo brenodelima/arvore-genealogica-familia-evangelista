@@ -1,17 +1,18 @@
 import { Component, computed, input, output } from '@angular/core';
 import { PessoaResumo } from '../core/models';
 import { iniciais } from '../core/util';
+import { DicaDirective, nomeParaDica } from './dica';
 import { FotoComponent } from './foto';
 
 /** Cartão de uma pessoa na árvore: foto e nome (datas só na página da pessoa). Cor da borda indica o sexo. */
 @Component({
   selector: 'app-cartao-pessoa',
-  imports: [FotoComponent],
+  imports: [FotoComponent, DicaDirective],
   template: `
     @let p = pessoa();
     <button type="button" class="cartao" [class.destaque]="destaque()" [class.pequeno]="pequeno()"
       [class.m]="p.sexo === 'MASCULINO'" [class.f]="p.sexo === 'FEMININO'" [class.falecido]="p.falecido"
-      (click)="selecionar.emit(p)" [title]="'Ver ' + p.nomeCompleto + ' na árvore'">
+      (click)="selecionar.emit(p)" [appDica]="nomeCompleto()" [attr.aria-label]="'Ver ' + p.nomeCompleto + ' na árvore'">
       <app-foto class="foto" [fotoId]="p.fotoId" [iniciais]="iniciaisP()" [alt]="p.nomeCompleto" />
       <span class="texto">
         <!-- O apelido vem primeiro: os mais antigos eram conhecidos por ele -->
@@ -63,4 +64,5 @@ export class CartaoPessoaComponent {
   readonly selecionar = output<PessoaResumo>();
 
   protected readonly iniciaisP = computed(() => iniciais(this.pessoa()));
+  protected readonly nomeCompleto = computed(() => nomeParaDica(this.pessoa()));
 }

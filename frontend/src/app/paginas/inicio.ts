@@ -1,3 +1,4 @@
+import { DicaDirective, nomeParaDica } from '../componentes/dica';
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, ElementRef, OnDestroy, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -30,7 +31,7 @@ function deveMostrarAbertura(): boolean {
 /** Página inicial: capa, prévia da árvore, novidades, números e memórias. */
 @Component({
   selector: 'app-inicio',
-  imports: [NgTemplateOutlet, RouterLink, AberturaComponent, FotoComponent, IconeComponent],
+  imports: [NgTemplateOutlet, RouterLink, AberturaComponent, FotoComponent, IconeComponent, DicaDirective],
   template: `
     @if (abertura()) {
       <app-abertura [destino]="capa" [reverso]="aberturaReversa()" (revelar)="aoRevelar($event)" (concluida)="aoConcluir()" />
@@ -216,7 +217,7 @@ function deveMostrarAbertura(): boolean {
     </div>
 
     <ng-template #mini let-p let-grande="grande" let-pequeno="pequeno">
-      <a class="mini" [class.grande]="grande" [class.pequeno]="pequeno" [routerLink]="['/arvore', p.id]" [title]="p.nomeCompleto">
+      <a class="mini" [class.grande]="grande" [class.pequeno]="pequeno" [routerLink]="['/arvore', p.id]" [appDica]="nomeParaDica(p)">
         <app-foto class="foto" [fotoId]="p.fotoId" [iniciais]="iniciais(p)" [alt]="p.nomeCompleto" />
         <span class="nome">{{ nomeAbreviado(p) }}</span>
         @if (p.falecido) { <span class="anos" title="Falecido(a)">✝</span> }
@@ -392,6 +393,7 @@ export class InicioPage implements OnDestroy {
   protected readonly dataBR = dataBR;
   protected readonly nomeCurto = nomeCurto;
   protected readonly nomeAbreviado = nomeAbreviado;
+  protected readonly nomeParaDica = nomeParaDica;
 
   // ---- zoom da prévia da árvore: começa ajustado à largura da tela; os botões mudam à mão
   protected readonly ZOOM_MIN = 0.5;

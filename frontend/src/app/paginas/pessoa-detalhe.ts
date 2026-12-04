@@ -10,7 +10,7 @@ import { ApiService } from '../core/api.service';
 import { PessoaDetalhe, PessoaResumo, UniaoNo, Video } from '../core/models';
 import { AuthService } from '../core/auth.service';
 import { SessaoService } from '../core/sessao.service';
-import { anos, iniciais, mensagemDeErro, periodo, rotuloMotivoFim, rotuloSexo, rotuloUniao } from '../core/util';
+import { anos, idade, iniciais, mensagemDeErro, periodo, rotuloMotivoFim, rotuloSexo, rotuloUniao, textoIdade } from '../core/util';
 
 /** Tudo sobre um familiar: fotos, dados, pais, relacionamentos com os filhos de cada um e irmãos. */
 @Component({
@@ -25,7 +25,7 @@ import { anos, iniciais, mensagemDeErro, periodo, rotuloMotivoFim, rotuloSexo, r
       <div class="cabecalho">
         <div>
           <h1>{{ p.nomeCompleto }} @if (p.apelido) { <small>"{{ p.apelido }}"</small> }</h1>
-          <span class="anos">{{ anos(p) }}</span>
+          <span class="anos">{{ anos(p) }}@if (textoIdade(p); as i) { · {{ i }} }</span>
         </div>
         <div class="acoes">
           <a class="btn pequeno" [routerLink]="['/arvore', p.id]">Ver na árvore</a>
@@ -124,6 +124,10 @@ import { anos, iniciais, mensagemDeErro, periodo, rotuloMotivoFim, rotuloSexo, r
             <dt>Nascimento</dt>
             <dd>{{ p.dataNascimento ? (p.dataNascimento | date: 'dd/MM/yyyy') : 'não informado' }}
               @if (p.localNascimento) { — {{ p.localNascimento }} }</dd>
+            @if (idade(p) !== null) {
+              <dt>{{ p.falecido ? 'Idade ao falecer' : 'Idade' }}</dt>
+              <dd>{{ idade(p) === 0 ? 'menos de 1 ano' : idade(p) === 1 ? '1 ano' : idade(p) + ' anos' }}</dd>
+            }
             @if (p.falecido) {
               <dt>Falecimento</dt>
               <dd>{{ p.dataFalecimento ? (p.dataFalecimento | date: 'dd/MM/yyyy') : 'data não informada' }}
@@ -314,6 +318,8 @@ export class PessoaDetalhePage implements OnDestroy {
   protected legenda = '';
 
   protected readonly anos = anos;
+  protected readonly idade = idade;
+  protected readonly textoIdade = textoIdade;
   protected readonly periodo = periodo;
   protected readonly rotuloUniao = rotuloUniao;
   protected readonly rotuloMotivoFim = rotuloMotivoFim;
