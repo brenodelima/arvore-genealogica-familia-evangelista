@@ -79,6 +79,23 @@
             </#if>
             <#-- Árvore da Família: quem só quer ver a árvore volta ao site sem entrar -->
             <#if client?? && client.baseUrl?has_content>
+                <#-- Estilo aqui na página (e não no familia.css): o Keycloak manda o navegador guardar os .css por 30 dias -->
+                <style>
+                    #fe-sem-login { margin-top: 14px; text-align: center; }
+                    #fe-sem-login .fe-botao-sem-login {
+                      display: flex; align-items: center; justify-content: center;
+                      height: 48px; width: 100%;
+                      border: 1.5px solid var(--fe-marinho); border-radius: 999px;
+                      background: transparent; color: var(--fe-marinho) !important;
+                      font-family: var(--fe-fonte); font-size: 15.5px; font-weight: 600; letter-spacing: .02em;
+                      text-decoration: none !important;
+                      transition: background .15s ease, color .15s ease;
+                    }
+                    #fe-sem-login .fe-botao-sem-login:hover, #fe-sem-login .fe-botao-sem-login:focus-visible {
+                      background: var(--fe-marinho); color: var(--fe-creme) !important;
+                    }
+                    #fe-sem-login span { display: block; margin-top: 6px; font-size: 13px; color: var(--fe-texto-2); }
+                </style>
                 <div id="fe-sem-login">
                     <a tabindex="9" class="fe-botao-sem-login" href="${client.baseUrl}">${msg("feEntrarSemLogin")}</a>
                     <span>${msg("feEntrarSemLoginDica")}</span>
