@@ -122,6 +122,9 @@ interface RelacionamentoVisao {
                   </div>
                   @if (r.filhos.length) {
                     <div class="filhos">
+                      @if (r.parceiro) {
+                        <h3 class="rotulo-filhos">{{ rotuloFilhos(r.filhos) }}</h3>
+                      }
                       @for (f of r.filhos; track f.pessoa.id) {
                         <div class="filho">
                           <app-cartao-pessoa [pessoa]="f.pessoa" [pequeno]="true" [style.view-transition-name]="f.vt" (selecionar)="irPara($event)" />
@@ -225,6 +228,10 @@ interface RelacionamentoVisao {
       padding: 2px 8px; border-radius: 999px;
     }
     .abrir:hover { background: var(--ouro-suave); }
+    .rotulo-filhos {
+      flex-basis: 100%; margin: -4px 0 2px; text-align: center;
+      font-family: var(--serifa); font-style: italic; font-weight: 600; font-size: .86rem; color: #9b6f24;
+    }
     .sem-filhos { margin: 0; font-size: .8rem; color: var(--cinza); }
     .sem-rel { margin-top: 18px; }
 
@@ -259,6 +266,12 @@ export class ArvorePage {
   private readonly cache = new Map<number, Arvore>();
 
   protected readonly rotuloUniao = rotuloUniao;
+
+  /** "Filhos deste relacionamento", ou "Filho"/"Filha" quando é um só. */
+  protected rotuloFilhos(filhos: Lugar[]): string {
+    const quem = filhos.length > 1 ? 'Filhos' : filhos[0]?.pessoa.sexo === 'FEMININO' ? 'Filha' : 'Filho';
+    return quem + ' deste relacionamento';
+  }
   protected readonly rotuloMotivoFim = rotuloMotivoFim;
   protected readonly periodo = periodo;
   protected readonly nomeCurto = nomeCurto;
