@@ -40,6 +40,7 @@ const ICONES: Record<string, string[]> = {
   menos: ['M5 12h14'],
   video: ['M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z', 'm10 9 5 3-5 3z'],
   entrar: ['M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4', 'M10 17l5-5-5-5', 'M15 12H3'],
+  parentesco: [c(6, 6.5, 3), c(18, 6.5, 3), 'M6 9.5v2a3.5 3.5 0 0 0 3.5 3.5h5a3.5 3.5 0 0 0 3.5-3.5v-2', 'M12 15v6', 'M9 21h6'],
 };
 
 @Component({

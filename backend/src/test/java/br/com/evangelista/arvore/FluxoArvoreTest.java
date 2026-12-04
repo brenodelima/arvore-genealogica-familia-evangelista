@@ -286,6 +286,22 @@ class FluxoArvoreTest {
         given().when().get("/api/videos").then().statusCode(200).body("", hasSize(0));
     }
 
+    @Test
+    @Order(13)
+    void descobrirParentescoSemLogin() {
+        given().when().get("/api/parentesco?a=" + joao + "&b=" + pedro).then().statusCode(200)
+                .body("a.nomeCompleto", equalTo("João Evangelista"))
+                .body("vinculos[0].natureza", equalTo("SANGUE"))
+                .body("vinculos[0].titulo", equalTo("Pai"))
+                .body("vinculos[0].frase", equalTo("João é pai de Pedro."))
+                .body("vinculos[0].caminhoB.nomeCompleto", equalTo(java.util.List.of("Pedro Evangelista", "João Evangelista")));
+        given().when().get("/api/parentesco?a=" + maria + "&b=" + joao).then().statusCode(200)
+                .body("vinculos[0].natureza", equalTo("CASAMENTO"))
+                .body("vinculos[0].titulo", equalTo("Relacionamento"));
+        given().when().get("/api/parentesco?a=" + joao + "&b=" + joao).then().statusCode(400);
+        given().when().get("/api/parentesco?a=" + joao + "&b=999999").then().statusCode(404);
+    }
+
     // ------------------------------------------------------------------ apoio
 
     private static Map<String, Object> pessoa(String nome, String sexo, String nascimento) {

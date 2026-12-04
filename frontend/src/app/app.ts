@@ -228,6 +228,7 @@ export class App implements OnInit {
       { rotulo: 'Linha do Tempo', icone: 'linha', link: '/linha-do-tempo' },
       { rotulo: 'Memórias', icone: 'memorias', link: '/memorias' },
       { rotulo: 'Vídeos da Família', icone: 'video', link: '/videos' },
+      { rotulo: 'Descobrir Parentesco', icone: 'parentesco', link: '/parentesco' },
       ...(editar ? [{ rotulo: 'Minhas Solicitações', icone: 'solicitacoes', link: '/minhas-solicitacoes' }] : []),
     ];
     if (this.sessao.admin()) {

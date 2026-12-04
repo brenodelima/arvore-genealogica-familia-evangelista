@@ -6,6 +6,7 @@ import {
   EventoLinhaDoTempo,
   Foto,
   Painel,
+  Parentesco,
   Pendencias,
   Pessoa,
   PessoaDados,
@@ -26,6 +27,11 @@ import {
 @Injectable({ providedIn: 'root' })
 export class ApiService {
   private http = inject(HttpClient);
+
+  // ---- descobrir parentesco
+  parentesco(a: number, b: number): Observable<Parentesco> {
+    return this.http.get<Parentesco>('/api/parentesco', { params: new HttpParams().set('a', a).set('b', b) });
+  }
 
   // ---- vídeos da família
   videos(pessoaId?: number): Observable<Video[]> {

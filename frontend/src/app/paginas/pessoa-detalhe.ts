@@ -28,6 +28,7 @@ import { anos, iniciais, mensagemDeErro, periodo, rotuloMotivoFim, rotuloSexo, r
         </div>
         <div class="acoes">
           <a class="btn pequeno" [routerLink]="['/arvore', p.id]">Ver na árvore</a>
+          <a class="btn secundario pequeno" [routerLink]="['/parentesco']" [queryParams]="{ a: p.id }">Descobrir parentesco</a>
           @if (sessao.podeEditar()) {
             <a class="btn secundario pequeno" [routerLink]="['/pessoa', p.id, 'adicionar']">+ Adicionar familiar</a>
             <a class="btn secundario pequeno" [routerLink]="['/pessoa', p.id, 'vinculo']">Ligar a alguém já cadastrado</a>

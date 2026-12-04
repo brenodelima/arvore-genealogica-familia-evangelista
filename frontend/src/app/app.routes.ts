@@ -18,6 +18,7 @@ export const routes: Routes = [
       { path: 'linha-do-tempo', loadComponent: () => import('./paginas/linha-do-tempo').then((m) => m.LinhaDoTempoPage) },
       { path: 'memorias', loadComponent: () => import('./paginas/memorias').then((m) => m.MemoriasPage) },
       { path: 'videos', loadComponent: () => import('./paginas/videos').then((m) => m.VideosPage) },
+      { path: 'parentesco', loadComponent: () => import('./paginas/parentesco').then((m) => m.ParentescoPage) },
       { path: 'arvore/:id', loadComponent: () => import('./paginas/arvore').then((m) => m.ArvorePage) },
       { path: 'pessoa/:id', loadComponent: () => import('./paginas/pessoa-detalhe').then((m) => m.PessoaDetalhePage) },
       {

@@ -218,3 +218,23 @@ export interface VideoDados {
   descricao: string | null;
   pessoaIds: number[];
 }
+
+/** Um jeito de duas pessoas serem parentes (com casamentos dentro da família pode haver mais de um). */
+export interface VinculoParentesco {
+  natureza: 'SANGUE' | 'CASAMENTO';
+  /** O que a primeira pessoa é da segunda, ex.: "Primo de primeiro grau". */
+  titulo: string;
+  frase: string;
+  lados: string[];
+  ancestrais: PessoaResumo[];
+  /** Da primeira pessoa até o ancestral em comum (inclusive). */
+  caminhoA: PessoaResumo[];
+  caminhoB: PessoaResumo[];
+  via: PessoaResumo | null;
+}
+
+export interface Parentesco {
+  a: PessoaResumo;
+  b: PessoaResumo;
+  vinculos: VinculoParentesco[];
+}
