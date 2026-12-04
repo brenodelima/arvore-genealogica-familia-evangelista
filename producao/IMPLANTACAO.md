@@ -90,6 +90,33 @@ docker compose logs keycloak | grep -i "familia-evangelista"     # deve aparecer
 
 Os outros familiares se cadastram sozinhos pelo "Cadastre-se" da tela de login e aguardam a sua aprovação no sistema.
 
+## 6b. E-mail da recuperação de senha (Brevo, plano gratuito)
+
+O "Esqueceu a senha?" envia e-mail pelo Brevo (até 300 por dia, de graça), com o remetente
+`nao-responda@familiaevangelista.com.br`.
+
+1. **Brevo** (app.brevo.com): domínio `familiaevangelista.com.br` autenticado em *Remetentes, domínio, IPs*
+   (registros `brevo-code` TXT e `brevo1`/`brevo2._domainkey` CNAME no DNS da Hostinger) e o remetente acima cadastrado.
+2. **Brevo → Segurança → IPs autorizados**: o IP da VPS (`189.24.36.9`) precisa estar autorizado, senão o envio
+   falha com "525 Unauthorized IP address".
+3. **Keycloak** (realm familia-evangelista → *Realm settings → Email*): host `smtp-relay.brevo.com`, porta `587`,
+   *StartTLS* marcado, autenticação ligada, usuário = o "login" mostrado em *Brevo → SMTP & API → SMTP*,
+   senha = uma **chave SMTP** (começa com `xsmtpsib-`, não confundir com a chave de API `xkeysib-`).
+   A tela esconde os campos de usuário e senha depois de recarregar: desligue e ligue *Authentication* para vê-los.
+
+O Brevo desativa a chave SMTP depois de 90 dias sem uso. Para isso não acontecer, a VPS pede todo dia 1º,
+às 9h, um "Esqueceu a senha?" para o usuário técnico `teste-email` (sem senha, só recebe esse e-mail):
+
+```bash
+cp /opt/arvore/producao/manter-email-ativo.sh /usr/local/bin/ && chmod 755 /usr/local/bin/manter-email-ativo.sh
+cat > /etc/cron.d/manter-email-ativo <<'EOF'
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+0 12 1 * * root /usr/local/bin/manter-email-ativo.sh >> /var/log/manter-email-ativo.log 2>&1
+EOF
+```
+
+O resultado de cada mês fica em `/var/log/manter-email-ativo.log` (linha "OK" ou "ERRO").
+
 ## 7. Subir a árvore
 
 ```bash
