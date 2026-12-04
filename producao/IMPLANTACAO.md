@@ -3,7 +3,9 @@
 A árvore roda na mesma VPS da loja (Bravuz & Libre, em `/opt/bravuz`) e aproveita o que já existe lá:
 
 ```
-https://<endereço da árvore>                            -> sistema da árvore (este projeto, em /opt/arvore)
+https://www.familiaevangelista.com.br                   -> sistema da árvore (este projeto, em /opt/arvore)
+https://familiaevangelista.com.br                       -> redireciona para o www
+https://familiaevangelista.duckdns.org                  -> endereço antigo: redireciona para o www
 https://lojabravuz.duckdns.org/auth                     -> Keycloak da loja (login), realm "familia-evangelista"
 https://lojabravuz.duckdns.org/auth/admin               -> administração dos usuários (loja e família)
 ```
@@ -11,11 +13,22 @@ https://lojabravuz.duckdns.org/auth/admin               -> administração dos u
 O Caddy da loja (HTTPS) passa a atender também o endereço da árvore. A árvore tem o próprio banco (PostgreSQL)
 e as fotos num volume próprio; nada da loja é misturado.
 
-## 1. Endereço grátis (DuckDNS)
+## 1. Domínio (familiaevangelista.com.br, comprado na Hostinger)
 
-1. Entre em https://www.duckdns.org com a mesma conta usada para `lojabravuz`.
-2. Em **sub domain**, crie o endereço da árvore (ex.: `familiaevangelista`).
-3. Em **current ip**, coloque o **mesmo IP** da VPS (o mesmo de `lojabravuz`) e clique em **update ip**.
+No painel da Hostinger, em **Domínios → familiaevangelista.com.br → DNS / Nameservers**, deixe:
+
+| Tipo | Nome | Aponta para |
+|------|------|-------------|
+| A    | @    | IP da VPS (o mesmo de `lojabravuz`) |
+| A    | www  | IP da VPS |
+
+Apague registros A/AAAA/CNAME antigos de `@` e `www` (a Hostinger cria alguns apontando para a página "estacionada").
+Confira antes de seguir (os dois devem responder com o IP da VPS):
+
+```bash
+nslookup familiaevangelista.com.br 8.8.8.8
+nslookup www.familiaevangelista.com.br 8.8.8.8
+```
 
 ## 2. Baixar o projeto na VPS
 
@@ -48,7 +61,8 @@ Então:
 
 ```bash
 cp /opt/arvore/producao/bravuz-override.yml /opt/bravuz/infra/docker-compose.override.yml
-echo "DOMINIO_FAMILIA=familiaevangelista.duckdns.org" >> /opt/bravuz/infra/.env   # o mesmo DOMINIO do passo 3
+echo "DOMINIO_FAMILIA=familiaevangelista.com.br" >> /opt/bravuz/infra/.env          # sem www
+echo "DOMINIO_FAMILIA_ANTIGO=familiaevangelista.duckdns.org" >> /opt/bravuz/infra/.env
 cd /opt/bravuz/infra
 docker compose up -d caddy keycloak
 ```

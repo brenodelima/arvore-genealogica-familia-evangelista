@@ -1,7 +1,11 @@
 
-# Árvore da Família Evangelista: HTTPS automático (Let's Encrypt) no endereço da família.
+# Árvore da Família Evangelista: HTTPS automático (Let's Encrypt).
 # Este bloco é juntado ao Caddyfile da loja (veja bravuz-override.yml).
-{$DOMINIO_FAMILIA} {
+#   DOMINIO_FAMILIA          domínio da família, sem "www" (ex.: familiaevangelista.com.br)
+#   DOMINIO_FAMILIA_ANTIGO   endereço usado antes (ex.: familiaevangelista.duckdns.org), que passa a redirecionar
+
+# Endereço principal: www
+www.{$DOMINIO_FAMILIA} {
 	encode gzip
 
 	header {
@@ -13,4 +17,9 @@
 	}
 
 	reverse_proxy arvore-app:8080
+}
+
+# Sem "www" e o endereço antigo levam ao principal, mantendo o caminho (links já compartilhados continuam valendo)
+{$DOMINIO_FAMILIA}, {$DOMINIO_FAMILIA_ANTIGO} {
+	redir https://www.{$DOMINIO_FAMILIA}{uri} permanent
 }

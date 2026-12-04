@@ -4,6 +4,18 @@ import { AuthService } from './auth.service';
 import { SessaoService } from './sessao.service';
 
 /**
+ * Endereço /login: abre a tela de login e, depois de entrar, volta para o início.
+ * Quem já entrou vai direto para o início. (O site em si nunca pede login só para ver.)
+ */
+export const loginGuard: CanActivateFn = async () => {
+  const auth = inject(AuthService);
+  const router = inject(Router);
+  if (auth.logado) return router.parseUrl('/');
+  await auth.entrar('/');
+  return false;
+};
+
+/**
  * Telas de visualização: abertas a todos. Só quem entrou e ainda não preencheu o cadastro
  * é levado a completá-lo primeiro.
  */

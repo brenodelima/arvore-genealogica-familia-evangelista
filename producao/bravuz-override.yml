@@ -3,16 +3,20 @@
 #
 #   cp /opt/arvore/producao/bravuz-override.yml /opt/bravuz/infra/docker-compose.override.yml
 #
-# e acrescente ao /opt/bravuz/infra/.env a linha:  DOMINIO_FAMILIA=<endereço da árvore>
+# e acrescente ao /opt/bravuz/infra/.env as linhas:
+#   DOMINIO_FAMILIA=<domínio da família, sem www>       (ex.: familiaevangelista.com.br)
+#   DOMINIO_FAMILIA_ANTIGO=<endereço usado antes>       (ex.: familiaevangelista.duckdns.org)
 #
 # O que muda na loja:
-#   - caddy: também atende https://$DOMINIO_FAMILIA (com certificado próprio) e repassa para a árvore;
+#   - caddy: também atende https://www.$DOMINIO_FAMILIA (com certificado próprio) e repassa para a árvore;
+#     o domínio sem www e o endereço antigo redirecionam para ele;
 #   - keycloak: passa a ter o tema da tela de login da família e importa o realm "familia-evangelista"
 #     ao iniciar (o --import-realm da loja só cria realms que ainda não existem; nada é sobrescrito).
 services:
   caddy:
     environment:
       DOMINIO_FAMILIA: ${DOMINIO_FAMILIA:?acrescente DOMINIO_FAMILIA ao .env da loja}
+      DOMINIO_FAMILIA_ANTIGO: ${DOMINIO_FAMILIA_ANTIGO:?acrescente DOMINIO_FAMILIA_ANTIGO ao .env da loja}
     volumes:
       - /opt/arvore/producao/familia.caddy:/etc/caddy/familia.caddy:ro
     # Junta o Caddyfile da loja com o bloco da árvore. Para recarregar depois: docker compose restart caddy
@@ -21,7 +25,7 @@ services:
   keycloak:
     environment:
       # Usado no realm-familia-evangelista.json na primeira importação
-      ARVORE_URL: https://${DOMINIO_FAMILIA:?acrescente DOMINIO_FAMILIA ao .env da loja}
+      ARVORE_URL: https://www.${DOMINIO_FAMILIA:?acrescente DOMINIO_FAMILIA ao .env da loja}
     volumes:
       - /opt/arvore/infra/keycloak-tema/familia-evangelista:/opt/keycloak/themes/familia-evangelista:ro
       - /opt/arvore/producao/realm-familia-evangelista.json:/opt/keycloak/data/import/realm-familia-evangelista.json:ro

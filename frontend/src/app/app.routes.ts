@@ -1,7 +1,9 @@
 import { Routes } from '@angular/router';
-import { adminGuard, aprovadoGuard, logadoGuard, visitaGuard } from './core/guards';
+import { adminGuard, aprovadoGuard, loginGuard, logadoGuard, visitaGuard } from './core/guards';
 
 export const routes: Routes = [
+  // Só abre a tela de login; não tem página própria
+  { path: 'login', canActivate: [loginGuard], children: [] },
   {
     path: 'completar-cadastro',
     canActivate: [logadoGuard],
