@@ -46,7 +46,12 @@ export function rotuloSexo(sexo: Sexo): string {
 }
 
 export function rotuloTipoSolicitacao(tipo: TipoSolicitacao): string {
-  return { NOVA_PESSOA: 'Novo familiar', ALTERACAO_PESSOA: 'Informações extras', NOVO_VINCULO: 'Novo vínculo' }[tipo];
+  return {
+    NOVA_PESSOA: 'Novo familiar',
+    ALTERACAO_PESSOA: 'Informações extras',
+    NOVO_VINCULO: 'Novo vínculo',
+    EXCLUSAO_PESSOA: 'Pedido de exclusão',
+  }[tipo];
 }
 
 export function rotuloStatusSolicitacao(status: StatusSolicitacao): string {

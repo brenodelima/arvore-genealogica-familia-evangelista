@@ -16,6 +16,7 @@ type Relacao = 'PAI' | 'MAE' | 'FILHO' | 'PARCEIRO';
  * Formulário de familiar, em três situações:
  *  - adicionar: novo familiar ligado a alguém (pai, mãe, filho(a) ou parceiro(a) de...)
  *  - editar:    informações extras/correções (membro envia para aprovação; administrador grava direto)
+ *  - nova/adicionar: familiar novo entra direto na árvore (membro aprovado ou administrador)
  *  - nova:      familiar sem ligação inicial (ex.: o primeiro da árvore)
  */
 @Component({
@@ -190,7 +191,8 @@ export class PessoaFormPage {
   ];
 
   /** Administrador grava direto; membro envia solicitação. */
-  protected readonly direto = computed(() => this.sessao.admin());
+  /** Grava sem passar pelo administrador: tudo do administrador e o cadastro de familiar novo do membro. */
+  protected readonly direto = computed(() => this.sessao.admin() || this.modo() !== 'editar');
   protected readonly parceiros = computed(() =>
     (this.referencia()?.unioes ?? []).map((u) => u.parceiro).filter((p): p is PessoaResumo => !!p),
   );

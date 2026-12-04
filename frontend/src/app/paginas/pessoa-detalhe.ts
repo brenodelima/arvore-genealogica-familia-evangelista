@@ -40,6 +40,8 @@ import { anos, iniciais, mensagemDeErro, periodo, rotuloMotivoFim, rotuloSexo, r
           }
           @if (sessao.admin()) {
             <button class="btn perigo pequeno" (click)="excluirPessoa()">Excluir</button>
+          } @else if (sessao.podeEditar()) {
+            <button class="btn perigo pequeno" (click)="pedirExclusao()">Pedir exclusão</button>
           }
         </div>
       </div>
@@ -419,6 +421,20 @@ export class PessoaDetalhePage implements OnDestroy {
     if (!confirm(aviso)) return;
     this.api.excluirPessoa(d.pessoa.id).subscribe({
       next: () => this.router.navigate(['/']),
+      error: (e) => this.erro.set(mensagemDeErro(e)),
+    });
+  }
+
+  /** Membro não exclui: o pedido vai para o administrador aprovar. */
+  protected pedirExclusao(): void {
+    const d = this.detalhe();
+    if (!d) return;
+    const motivo = prompt(
+      `Pedir ao administrador para excluir ${d.pessoa.nomeCompleto} da árvore?\n\nConte o motivo (ex.: cadastrado em duplicidade):`,
+    );
+    if (motivo === null) return;
+    this.api.solicitar('EXCLUSAO_PESSOA', { pessoaId: d.pessoa.id }, motivo.trim() || null).subscribe({
+      next: () => this.mensagem.set('Pedido de exclusão enviado. O administrador decide; acompanhe em Minhas Solicitações.'),
       error: (e) => this.erro.set(mensagemDeErro(e)),
     });
   }

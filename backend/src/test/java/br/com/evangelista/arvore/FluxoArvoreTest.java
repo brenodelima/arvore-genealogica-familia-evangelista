@@ -20,7 +20,8 @@ import io.restassured.http.ContentType;
 
 /**
  * Fluxo completo: cadastro obrigatório, aprovação, um pai com filhos de parceiras diferentes,
- * solicitação de membro que só muda a árvore depois de aprovada e bloqueio de ciclos.
+ * familiar novo de membro que entra direto, alteração/vínculo/exclusão de membro que só muda a árvore
+ * depois de aprovada e bloqueio de ciclos.
  */
 @QuarkusTest
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
@@ -31,7 +32,8 @@ class FluxoArvoreTest {
     static long ana;
     static long membroId;
     static long pedro;
-    static long solicitacaoAvo;
+    static long solicitacaoExclusao;
+    static long duplicado;
     static long solicitacaoCiclo;
 
     @Test
@@ -120,37 +122,51 @@ class FluxoArvoreTest {
     @Test
     @Order(5)
     @TestSecurity(user = "membro")
-    void membroEnviaSolicitacoesQueFicamPendentes() {
-        solicitacaoAvo = solicitar("NOVA_PESSOA", Map.of(
+    void membroCadastraDiretoMasAlteracaoVinculoEExclusaoFicamPendentes() {
+        // Familiar novo de membro aprovado entra direto na árvore
+        solicitar("NOVA_PESSOA", Map.of(
                 "pessoa", pessoa("Antônio Evangelista", null, "1910-01-01"),
                 "relacao", relacao("PAI_DE", joao, null, null)))
-                .body("status", equalTo("PENDENTE"))
+                .body("status", equalTo("APROVADA"))
                 .body("resumo", containsString("pai de João Evangelista"))
-                .extract().jsonPath().getLong("id");
+                .body("analisadoPor", nullValue());
+        given().when().get("/api/pessoas/" + joao).then().statusCode(200)
+                .body("pai.nomeCompleto", equalTo("Antônio Evangelista"))
+                .body("pai.sexo", equalTo("MASCULINO"));
+        duplicado = novaPessoa(pessoa("Fulano Duplicado", "MASCULINO", null), relacao("FILHO_DE", joao, null, null));
 
         // Ciclo: Pedro (filho de João) como pai de João
         solicitacaoCiclo = solicitar("NOVO_VINCULO", Map.of("pessoaId", pedro, "relacao", relacao("PAI_DE", joao, null, null)))
                 .body("status", equalTo("PENDENTE"))
                 .extract().jsonPath().getLong("id");
+        // Alterar quem já está cadastrado espera o administrador
+        solicitar("ALTERACAO_PESSOA", Map.of("pessoaId", joao, "pessoa", pessoa("João Evangelista Filho", "MASCULINO", "1940-05-10")))
+                .body("status", equalTo("PENDENTE"));
+        given().when().get("/api/pessoas/" + joao).then().body("pessoa.nomeCompleto", equalTo("João Evangelista"));
 
-        // Nada mudou ainda na árvore
-        given().when().get("/api/pessoas/" + joao).then().statusCode(200).body("pai", nullValue());
+        // Excluir: membro não exclui, só pede
+        given().when().delete("/api/pessoas/" + duplicado).then().statusCode(403);
+        solicitacaoExclusao = given().contentType(ContentType.JSON)
+                .body(Map.of("tipo", "EXCLUSAO_PESSOA", "dados", Map.of("pessoaId", duplicado), "observacao", "Cadastrei duas vezes"))
+                .when().post("/api/solicitacoes").then().statusCode(200)
+                .body("status", equalTo("PENDENTE"))
+                .body("resumo", equalTo("Excluir Fulano Duplicado da árvore"))
+                .extract().jsonPath().getLong("id");
+        given().when().get("/api/pessoas/" + duplicado).then().statusCode(200);
         // Membro não aprova
         given().contentType(ContentType.JSON).body("{}")
-                .when().post("/api/admin/solicitacoes/" + solicitacaoAvo + "/aprovar").then().statusCode(403);
+                .when().post("/api/admin/solicitacoes/" + solicitacaoExclusao + "/aprovar").then().statusCode(403);
     }
 
     @Test
     @Order(6)
     @TestSecurity(user = "admin", roles = "admin")
-    void administradorAprovaERecusaCiclo() {
+    void administradorAprovaExclusaoERecusaCiclo() {
         given().contentType(ContentType.JSON).body("{}")
-                .when().post("/api/admin/solicitacoes/" + solicitacaoAvo + "/aprovar").then().statusCode(200)
-                .body("status", equalTo("APROVADA"));
-
-        given().when().get("/api/pessoas/" + joao).then().statusCode(200)
-                .body("pai.nomeCompleto", equalTo("Antônio Evangelista"))
-                .body("pai.sexo", equalTo("MASCULINO"));
+                .when().post("/api/admin/solicitacoes/" + solicitacaoExclusao + "/aprovar").then().statusCode(200)
+                .body("status", equalTo("APROVADA"))
+                .body("resumo", equalTo("Excluir Fulano Duplicado da árvore"));
+        given().when().get("/api/pessoas/" + duplicado).then().statusCode(404);
 
         // A pedida de ciclo não é aplicada e continua pendente
         given().contentType(ContentType.JSON).body("{}")

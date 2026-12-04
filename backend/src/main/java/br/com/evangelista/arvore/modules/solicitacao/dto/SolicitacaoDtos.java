@@ -63,6 +63,11 @@ public final class SolicitacaoDtos {
             @NotNull(message = "Informe o parentesco.") @Valid RelacaoDados relacao) {
     }
 
+    /** Pedido para excluir um familiar; o motivo vai na observação da solicitação. */
+    public record ExclusaoPessoaDados(
+            @NotNull(message = "Informe a pessoa.") Long pessoaId) {
+    }
+
     public record AnaliseRequest(@Size(max = 2000) String resposta) {
     }
 

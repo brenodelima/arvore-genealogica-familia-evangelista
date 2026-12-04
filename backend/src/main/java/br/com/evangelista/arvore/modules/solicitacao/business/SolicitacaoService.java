@@ -29,6 +29,7 @@ import br.com.evangelista.arvore.modules.solicitacao.domain.Solicitacao;
 import br.com.evangelista.arvore.modules.solicitacao.domain.StatusSolicitacao;
 import br.com.evangelista.arvore.modules.solicitacao.domain.TipoSolicitacao;
 import br.com.evangelista.arvore.modules.solicitacao.dto.SolicitacaoDtos.AlteracaoPessoaDados;
+import br.com.evangelista.arvore.modules.solicitacao.dto.SolicitacaoDtos.ExclusaoPessoaDados;
 import br.com.evangelista.arvore.modules.solicitacao.dto.SolicitacaoDtos.NovaPessoaDados;
 import br.com.evangelista.arvore.modules.solicitacao.dto.SolicitacaoDtos.RelacaoDados;
 import br.com.evangelista.arvore.modules.solicitacao.dto.SolicitacaoDtos.SolicitacaoRequest;
@@ -40,8 +41,9 @@ import br.com.evangelista.arvore.modules.uniao.dto.UniaoDados;
 import br.com.evangelista.arvore.modules.usuario.domain.Usuario;
 
 /**
- * Pedidos de mudança na árvore. Membros enviam e o administrador aprova (só então a árvore muda);
- * pedidos do próprio administrador são aplicados na hora. Os dados são validados no envio e de
+ * Pedidos de mudança na árvore. Pedidos do administrador são aplicados na hora. De membros aprovados,
+ * o cadastro de um familiar novo também entra na hora (só acrescenta à árvore); alterar, ligar pessoas já
+ * cadastradas e excluir ficam aguardando o administrador aprovar. Os dados são validados no envio e de
  * novo na aprovação, porque a árvore pode ter mudado nesse meio tempo.
  */
 @ApplicationScoped
@@ -79,6 +81,8 @@ public class SolicitacaoService {
 
         if (autor.ehAdmin()) {
             aplicar(s, dados, autor, "Aplicada diretamente pelo administrador.");
+        } else if (s.tipo == TipoSolicitacao.NOVA_PESSOA) {
+            aplicar(s, dados, null, "Cadastrado direto na árvore por membro da família.");
         }
         return resposta(s);
     }
@@ -121,6 +125,7 @@ public class SolicitacaoService {
 
     // ------------------------------------------------------------------ aplicação
 
+    /** admin null: cadastro de membro que entra direto, sem análise. */
     private void aplicar(Solicitacao s, Object dados, Usuario admin, String resposta) {
         if (dados instanceof NovaPessoaDados nova) {
             PessoaDados pessoa = ajustarSexoPelaRelacao(nova.pessoa(), nova.relacao());
@@ -133,6 +138,10 @@ public class SolicitacaoService {
             pessoaService.atualizar(alteracao.pessoaId(), alteracao.pessoa());
         } else if (dados instanceof VinculoDados vinculo) {
             vincular(pessoaService.obter(vinculo.pessoaId()), vinculo.relacao());
+        } else if (dados instanceof ExclusaoPessoaDados exclusao) {
+            // A solicitação deixa de apontar para a pessoa antes de ela sumir (o resumo guarda o nome)
+            s.pessoaReferencia = null;
+            pessoaService.excluir(exclusao.pessoaId());
         }
         s.status = StatusSolicitacao.APROVADA;
         s.analisadoPor = admin;
@@ -229,6 +238,7 @@ public class SolicitacaoService {
             case NOVA_PESSOA -> NovaPessoaDados.class;
             case ALTERACAO_PESSOA -> AlteracaoPessoaDados.class;
             case NOVO_VINCULO -> VinculoDados.class;
+            case EXCLUSAO_PESSOA -> ExclusaoPessoaDados.class;
         };
         Object dados;
         try {
@@ -252,6 +262,8 @@ public class SolicitacaoService {
             if (vinculo.pessoaId().equals(vinculo.relacao().pessoaId())) {
                 throw new NegocioException("Escolha duas pessoas diferentes para o vínculo.");
             }
+        } else if (dados instanceof ExclusaoPessoaDados exclusao) {
+            conferirPessoas(exclusao.pessoaId());
         }
         return dados;
     }
@@ -278,6 +290,8 @@ public class SolicitacaoService {
             id = alteracao.pessoaId();
         } else if (dados instanceof VinculoDados vinculo) {
             id = vinculo.pessoaId();
+        } else if (dados instanceof ExclusaoPessoaDados exclusao) {
+            id = exclusao.pessoaId();
         }
         return id == null ? null : Pessoa.findById(id);
     }
@@ -289,6 +303,9 @@ public class SolicitacaoService {
         }
         if (dados instanceof AlteracaoPessoaDados alteracao) {
             return "Informações sobre " + nome(alteracao.pessoaId());
+        }
+        if (dados instanceof ExclusaoPessoaDados exclusao) {
+            return "Excluir " + nome(exclusao.pessoaId()) + " da árvore";
         }
         VinculoDados vinculo = (VinculoDados) dados;
         return nome(vinculo.pessoaId()) + " é " + descrever(vinculo.relacao());

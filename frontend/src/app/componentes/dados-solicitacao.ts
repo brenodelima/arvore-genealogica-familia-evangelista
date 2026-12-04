@@ -47,11 +47,15 @@ function formatar(chave: keyof PessoaDados, valor: unknown): string {
       </table>
     }
     @if (relacao(); as r) { <p class="relacao">{{ r }}</p> }
+    @if (solicitacao().tipo === 'EXCLUSAO_PESSOA') {
+      <p class="exclusao">Ao aprovar, a pessoa sai da árvore: os filhos ficam sem esse pai/mãe, e os relacionamentos e fotos dela são apagados. Não dá para desfazer.</p>
+    }
   `,
   styles: `
     .compacta td, .compacta th { padding: 4px 8px; font-size: .85rem; }
     tr.mudou td { background: #fff6dc; font-weight: 600; }
     .relacao { font-size: .88rem; color: var(--cinza); margin: 6px 0 0; }
+    .exclusao { font-size: .88rem; color: var(--perigo, #b42318); margin: 6px 0 0; }
   `,
 })
 export class DadosSolicitacaoComponent {
