@@ -18,6 +18,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import br.com.evangelista.arvore.core.exception.NaoEncontradoException;
 import br.com.evangelista.arvore.core.exception.NegocioException;
 import br.com.evangelista.arvore.core.security.UsuarioLogado;
+import br.com.evangelista.arvore.modules.foto.domain.Foto;
 import br.com.evangelista.arvore.modules.pessoa.business.PessoaService;
 import br.com.evangelista.arvore.modules.pessoa.business.PessoaService.Papel;
 import br.com.evangelista.arvore.modules.pessoa.domain.Pessoa;
@@ -173,6 +174,12 @@ public class SolicitacaoService {
             }
             case REMOVER_RELACIONAMENTO -> uniaoService.excluir(c.uniaoId());
             case MUDAR_TIPO_RELACIONAMENTO -> uniaoService.obter(c.uniaoId()).tipo = c.tipoUniao();
+            case MOVER_FOTO -> {
+                Foto foto = fotoDaCorrecao(c);
+                Pessoa destino = pessoaService.obter(c.outroId());
+                conferirEspacoParaFoto(destino);
+                foto.pessoa = destino;
+            }
         }
     }
 
@@ -199,6 +206,14 @@ public class SolicitacaoService {
                     throw new NegocioException(filho.nomeCompleto + " não está como filho(a) de " + nome(c.outroId()) + ".");
                 }
             }
+            case MOVER_FOTO -> {
+                Foto foto = fotoDaCorrecao(c);
+                Pessoa destino = obrigatoria(c.outroId());
+                if (foto.pessoa.id.equals(destino.id)) {
+                    throw new NegocioException("A foto já está em " + destino.nomeCompleto + ".");
+                }
+                conferirEspacoParaFoto(destino);
+            }
             case REMOVER_RELACIONAMENTO, MUDAR_TIPO_RELACIONAMENTO -> {
                 if (c.uniaoId() == null || Uniao.findById(c.uniaoId()) == null) {
                     throw new NegocioException("Relacionamento não encontrado.");
@@ -212,6 +227,21 @@ public class SolicitacaoService {
                     }
                 }
             }
+        }
+    }
+
+    private static Foto fotoDaCorrecao(CorrecaoVinculoDados c) {
+        Foto foto = c.fotoId() == null ? null : Foto.findById(c.fotoId());
+        if (foto == null) {
+            throw new NegocioException("Foto não encontrada.");
+        }
+        return foto;
+    }
+
+    private static void conferirEspacoParaFoto(Pessoa destino) {
+        if (Foto.count("pessoa.id", destino.id) >= Foto.MAXIMO_POR_PESSOA) {
+            throw new NegocioException(destino.nomeCompleto + " já tem " + Foto.MAXIMO_POR_PESSOA
+                    + " fotos. Remova uma dela antes de trazer esta.");
         }
     }
 
@@ -245,6 +275,8 @@ public class SolicitacaoService {
             case REMOVER_RELACIONAMENTO -> "Remover o relacionamento entre " + casal(c.uniaoId());
             case MUDAR_TIPO_RELACIONAMENTO -> "Mudar o relacionamento entre " + casal(c.uniaoId()) + " para "
                     + rotuloUniao(c.tipoUniao());
+            case MOVER_FOTO -> "Mover a foto de " + Foto.<Foto>findById(c.fotoId()).pessoa.nomeCompleto + " para "
+                    + nome(c.outroId());
         };
     }
 
@@ -409,7 +441,8 @@ public class SolicitacaoService {
         } else if (dados instanceof ExclusaoPessoaDados exclusao) {
             id = exclusao.pessoaId();
         } else if (dados instanceof CorrecaoVinculoDados correcao) {
-            id = correcao.pessoaId() != null ? correcao.pessoaId()
+            id = correcao.fotoId() != null ? Foto.<Foto>findById(correcao.fotoId()).pessoa.id
+                    : correcao.pessoaId() != null ? correcao.pessoaId()
                     : correcao.uniaoId() == null ? null : Uniao.<Uniao>findById(correcao.uniaoId()).pessoaA.id;
         }
         return id == null ? null : Pessoa.findById(id);

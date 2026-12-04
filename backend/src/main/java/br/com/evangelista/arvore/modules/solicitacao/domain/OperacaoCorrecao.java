@@ -11,5 +11,7 @@ public enum OperacaoCorrecao {
     /** Apaga o relacionamento (uniaoId); os filhos continuam ligados aos pais. */
     REMOVER_RELACIONAMENTO,
     /** Muda o tipo do relacionamento (uniaoId) para tipoUniao. */
-    MUDAR_TIPO_RELACIONAMENTO
+    MUDAR_TIPO_RELACIONAMENTO,
+    /** A foto (fotoId) foi posta na pessoa errada: passa para outroId. */
+    MOVER_FOTO
 }

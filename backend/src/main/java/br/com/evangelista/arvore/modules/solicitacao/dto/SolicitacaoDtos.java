@@ -72,14 +72,15 @@ public final class SolicitacaoDtos {
     /**
      * Correção de vínculo. Campos usados por operação:
      * TROCAR_PAI/TROCAR_MAE: pessoaId e outroId (vazio = remover); REMOVER_FILHO: pessoaId (o filho) e outroId (o pai ou a mãe);
-     * REMOVER_RELACIONAMENTO: uniaoId; MUDAR_TIPO_RELACIONAMENTO: uniaoId e tipoUniao.
+     * REMOVER_RELACIONAMENTO: uniaoId; MUDAR_TIPO_RELACIONAMENTO: uniaoId e tipoUniao; MOVER_FOTO: fotoId e outroId.
      */
     public record CorrecaoVinculoDados(
             @NotNull(message = "Informe o que corrigir.") OperacaoCorrecao operacao,
             Long pessoaId,
             Long outroId,
             Long uniaoId,
-            TipoUniao tipoUniao) {
+            TipoUniao tipoUniao,
+            Long fotoId) {
     }
 
     public record AnaliseRequest(@Size(max = 2000) String resposta) {

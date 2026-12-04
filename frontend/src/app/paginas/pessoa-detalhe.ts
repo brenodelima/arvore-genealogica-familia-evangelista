@@ -2,6 +2,7 @@ import { DatePipe } from '@angular/common';
 import { Component, OnDestroy, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { BuscaPessoaComponent } from '../componentes/busca-pessoa';
 import { CartaoPessoaComponent } from '../componentes/cartao-pessoa';
 import { EnquadrarFotoComponent } from '../componentes/enquadrar-foto';
 import { CacheFotos, FotoComponent } from '../componentes/foto';
@@ -14,7 +15,7 @@ import { anos, iniciais, mensagemDeErro, periodo, rotuloMotivoFim, rotuloSexo, r
 /** Tudo sobre um familiar: fotos, dados, pais, relacionamentos com os filhos de cada um e irmãos. */
 @Component({
   selector: 'app-pessoa-detalhe',
-  imports: [DatePipe, FormsModule, RouterLink, CartaoPessoaComponent, FotoComponent, EnquadrarFotoComponent],
+  imports: [DatePipe, FormsModule, RouterLink, BuscaPessoaComponent, CartaoPessoaComponent, FotoComponent, EnquadrarFotoComponent],
   template: `
     @if (erro()) { <p class="erro">{{ erro() }}</p> }
     @if (mensagem()) { <p class="sucesso">{{ mensagem() }}</p> }
@@ -65,7 +66,22 @@ import { anos, iniciais, mensagemDeErro, periodo, rotuloMotivoFim, rotuloSexo, r
                   @if (sessao.admin() || !f.aprovada) {
                     <button class="btn perigo pequeno" (click)="excluirFoto(f.id)">Remover</button>
                   }
+                  @if (sessao.podeEditar() && movendoFoto() !== f.id) {
+                    <button class="btn secundario pequeno" (click)="comecarMoverFoto(f.id)" title="A foto foi posta na pessoa errada">É de outra pessoa</button>
+                  }
                 </div>
+                @if (movendoFoto() === f.id) {
+                  <div class="mover-foto">
+                    <span>De quem é esta foto?</span>
+                    <app-busca-pessoa [(selecionada)]="destinoFoto" placeholder="Digite o nome…" [excluir]="[p.id]" />
+                    <div class="acoes">
+                      <button class="btn pequeno" [disabled]="!destinoFoto()" (click)="moverFoto(f.id)">
+                        {{ sessao.admin() ? 'Mover' : 'Pedir para mover' }}
+                      </button>
+                      <button class="btn secundario pequeno" (click)="movendoFoto.set(null)">Cancelar</button>
+                    </div>
+                  </div>
+                }
               </figure>
             } @empty {
               <p class="vazio">Nenhuma foto ainda.</p>
@@ -250,6 +266,7 @@ import { anos, iniciais, mensagemDeErro, periodo, rotuloMotivoFim, rotuloSexo, r
     h2 { margin-top: 0; }
     .fotos { display: flex; gap: 16px; flex-wrap: wrap; }
     figure { margin: 0; width: 220px; }
+    .mover-foto { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; padding: 8px; border-radius: 10px; background: var(--ouro-suave); font-size: .85rem; }
     .foto { width: 220px; height: 260px; border-radius: 10px; font-size: 2.5rem; }
     figcaption { font-size: .85rem; color: var(--cinza); margin: 6px 0; }
     .envio { display: grid; gap: 8px; margin-top: 16px; max-width: 460px; }
@@ -388,6 +405,34 @@ export class PessoaDetalhePage implements OnDestroy {
       next: () => {
         this.sessao.atualizarPendencias();
         this.carregar(this.pessoaId());
+      },
+      error: (e) => this.erro.set(mensagemDeErro(e)),
+    });
+  }
+
+  /** Foto posta na pessoa errada: o administrador move na hora; o membro pede. */
+  protected readonly movendoFoto = signal<number | null>(null);
+  protected readonly destinoFoto = signal<PessoaResumo | null>(null);
+
+  protected comecarMoverFoto(id: number): void {
+    this.destinoFoto.set(null);
+    this.movendoFoto.set(id);
+  }
+
+  protected moverFoto(fotoId: number): void {
+    const destino = this.destinoFoto();
+    const d = this.detalhe();
+    if (!destino || !d) return;
+    this.erro.set(null);
+    this.api.solicitar('CORRECAO_VINCULO', { operacao: 'MOVER_FOTO', fotoId, outroId: destino.id }, null).subscribe({
+      next: (s) => {
+        this.movendoFoto.set(null);
+        this.mensagem.set(
+          s.status === 'APROVADA'
+            ? `Foto movida para ${destino.nomeCompleto}.`
+            : `Pedido enviado ao administrador: ${s.resumo}.`,
+        );
+        this.carregar(d.pessoa.id);
       },
       error: (e) => this.erro.set(mensagemDeErro(e)),
     });

@@ -3,6 +3,7 @@ package br.com.evangelista.arvore;
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.nullValue;
 
@@ -360,6 +361,27 @@ class FluxoArvoreTest {
         corrigir(Map.of("operacao", "REMOVER_RELACIONAMENTO", "uniaoId", tempoUniao));
         given().when().get("/api/unioes/" + tempoUniao).then().statusCode(404);
         given().when().delete("/api/pessoas/" + zeca).then().statusCode(204);
+
+        // Foto posta na pessoa errada vai para a certa (e volta)
+        long foto = given().when().get("/api/pessoas/" + joao + "/fotos").then().extract().jsonPath().getLong("[0].id");
+        corrigir(Map.of("operacao", "MOVER_FOTO", "fotoId", foto, "outroId", pedro))
+                .body("status", equalTo("APROVADA"))
+                .body("resumo", equalTo("Mover a foto de João Evangelista para Pedro Evangelista"));
+        given().when().get("/api/pessoas/" + pedro + "/fotos").then().body("id", hasItem((int) foto));
+        given().when().get("/api/pessoas/" + joao + "/fotos").then().body("", hasSize(1));
+        given().contentType(ContentType.JSON)
+                .body(Map.of("tipo", "CORRECAO_VINCULO", "dados", Map.of("operacao", "MOVER_FOTO", "fotoId", foto, "outroId", pedro)))
+                .when().post("/api/solicitacoes").then().statusCode(400).body("mensagem", containsString("já está"));
+        corrigir(Map.of("operacao", "MOVER_FOTO", "fotoId", foto, "outroId", joao));
+        given().when().get("/api/pessoas/" + joao + "/fotos").then().body("", hasSize(2));
+        // João já tem 2 fotos: uma foto do Pedro não cabe nele
+        byte[] png = { (byte) 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 0 };
+        long doPedro = given().multiPart("arquivo", "p.png", png, "image/png")
+                .when().post("/api/pessoas/" + pedro + "/fotos").then().statusCode(200).extract().jsonPath().getLong("id");
+        given().contentType(ContentType.JSON)
+                .body(Map.of("tipo", "CORRECAO_VINCULO", "dados", Map.of("operacao", "MOVER_FOTO", "fotoId", doPedro, "outroId", joao)))
+                .when().post("/api/solicitacoes").then().statusCode(400).body("mensagem", containsString("já tem 2 fotos"));
+        given().when().delete("/api/fotos/" + doPedro).then().statusCode(204);
     }
 
     @Test
