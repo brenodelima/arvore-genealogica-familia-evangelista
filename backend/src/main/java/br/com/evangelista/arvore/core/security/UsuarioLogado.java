@@ -57,6 +57,18 @@ public class UsuarioLogado {
         return usuario;
     }
 
+    /**
+     * Para as telas de visualização, abertas a todos: o usuário se estiver logado e aprovado;
+     * null para visitantes (sem login) e para quem ainda não foi aprovado, que veem como visitante.
+     */
+    public Usuario aprovadoOuVisitante() {
+        if (identidade == null || identidade.isAnonymous()) {
+            return null;
+        }
+        Usuario usuario = usuario();
+        return usuario.status == StatusUsuario.APROVADO ? usuario : null;
+    }
+
     /** Só segue se o cadastro do usuário já foi aprovado. */
     public Usuario exigirAprovado() {
         Usuario usuario = usuario();

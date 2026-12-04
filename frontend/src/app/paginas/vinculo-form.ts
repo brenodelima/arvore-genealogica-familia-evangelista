@@ -116,7 +116,7 @@ export class VinculoFormPage {
   protected observacao = '';
   protected readonly tiposUniao = TIPOS_UNIAO;
   protected readonly motivosFim = MOTIVOS_FIM;
-  protected tipoUniaoPais: TipoUniao = 'OUTRO';
+  protected tipoUniaoPais: TipoUniao = 'CASAMENTO';
 
   constructor() {
     effect(() => {

@@ -1,17 +1,18 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { MotivoFimUniao, PessoaResumo, Sexo, StatusSolicitacao, TipoRelacao, TipoSolicitacao, TipoUniao } from './models';
 
-/** Tipos oferecidos nos formulários. "Relacionamento" (OUTRO) é o genérico, para quem não casou. */
+/**
+ * Tipos oferecidos nos formulários. "Relacionamento" é o genérico (o antigo "Casamento"; o OUTRO foi unido a ele).
+ */
 export const TIPOS_UNIAO: { valor: TipoUniao; rotulo: string }[] = [
-  { valor: 'CASAMENTO', rotulo: 'Casamento' },
+  { valor: 'CASAMENTO', rotulo: 'Relacionamento' },
   { valor: 'UNIAO_ESTAVEL', rotulo: 'União estável' },
   { valor: 'NAMORO', rotulo: 'Namoro' },
-  { valor: 'OUTRO', rotulo: 'Relacionamento' },
 ];
 
 /** Rótulos de todos os tipos, inclusive os que não são mais oferecidos (registros antigos). */
 const ROTULOS_UNIAO: Record<TipoUniao, string> = {
-  CASAMENTO: 'Casamento',
+  CASAMENTO: 'Relacionamento',
   UNIAO_ESTAVEL: 'União estável',
   NAMORO: 'Namoro',
   RELACIONAMENTO_EVENTUAL: 'Relacionamento eventual',
@@ -107,6 +108,19 @@ export function dataBR(iso: string | null | undefined): string {
   if (!iso) return '';
   const [a, m, d] = iso.substring(0, 10).split('-');
   return d && m && a ? `${d}/${m}/${a}` : iso;
+}
+
+const LIGACOES = new Set(['da', 'das', 'de', 'do', 'dos', 'e', "d'"]);
+
+/**
+ * Nome curto para espaços pequenos: o apelido (se houver) ou o primeiro nome com a inicial do seguinte.
+ * "Ester Evangelista" → "Ester E."; "Maria do Carmo" → "Maria C."; "Lenicia" → "Lenicia".
+ */
+export function nomeAbreviado(p: { nomeCompleto: string; apelido?: string | null }): string {
+  if (p.apelido?.trim()) return p.apelido.trim();
+  const partes = p.nomeCompleto.trim().split(/\s+/);
+  const seguinte = partes.slice(1).find((parte) => !LIGACOES.has(parte.toLowerCase()));
+  return seguinte ? `${partes[0]} ${seguinte[0].toUpperCase()}.` : partes[0];
 }
 
 /** Primeiro e último nome: "João Carlos da Silva Evangelista" → "João Evangelista". */

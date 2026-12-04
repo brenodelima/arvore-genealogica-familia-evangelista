@@ -6,7 +6,8 @@ import { CartaoPessoaComponent } from '../componentes/cartao-pessoa';
 import { EnquadrarFotoComponent } from '../componentes/enquadrar-foto';
 import { CacheFotos, FotoComponent } from '../componentes/foto';
 import { ApiService } from '../core/api.service';
-import { PessoaDetalhe, PessoaResumo, UniaoNo } from '../core/models';
+import { PessoaDetalhe, PessoaResumo, UniaoNo, Video } from '../core/models';
+import { AuthService } from '../core/auth.service';
 import { SessaoService } from '../core/sessao.service';
 import { anos, iniciais, mensagemDeErro, periodo, rotuloMotivoFim, rotuloSexo, rotuloUniao } from '../core/util';
 
@@ -27,11 +28,15 @@ import { anos, iniciais, mensagemDeErro, periodo, rotuloMotivoFim, rotuloSexo, r
         </div>
         <div class="acoes">
           <a class="btn pequeno" [routerLink]="['/arvore', p.id]">Ver na árvore</a>
-          <a class="btn secundario pequeno" [routerLink]="['/pessoa', p.id, 'adicionar']">+ Adicionar familiar</a>
-          <a class="btn secundario pequeno" [routerLink]="['/pessoa', p.id, 'vinculo']">Ligar a alguém já cadastrado</a>
-          <a class="btn secundario pequeno" [routerLink]="['/pessoa', p.id, 'editar']">
-            {{ sessao.admin() ? 'Editar dados' : 'Sugerir informações / correções' }}
-          </a>
+          @if (sessao.podeEditar()) {
+            <a class="btn secundario pequeno" [routerLink]="['/pessoa', p.id, 'adicionar']">+ Adicionar familiar</a>
+            <a class="btn secundario pequeno" [routerLink]="['/pessoa', p.id, 'vinculo']">Ligar a alguém já cadastrado</a>
+            <a class="btn secundario pequeno" [routerLink]="['/pessoa', p.id, 'editar']">
+              {{ sessao.admin() ? 'Editar dados' : 'Sugerir informações / correções' }}
+            </a>
+          } @else if (!sessao.logado()) {
+            <button class="btn secundario pequeno" (click)="auth.entrar()">Entrar para sugerir informações ou fotos</button>
+          }
           @if (sessao.admin()) {
             <button class="btn perigo pequeno" (click)="excluirPessoa()">Excluir</button>
           }
@@ -62,7 +67,8 @@ import { anos, iniciais, mensagemDeErro, periodo, rotuloMotivoFim, rotuloSexo, r
               <p class="vazio">Nenhuma foto ainda.</p>
             }
           </div>
-          @if (d.fotosRestantes > 0) {
+          @if (!sessao.podeEditar()) {
+          } @else if (d.fotosRestantes > 0) {
             <form class="envio" (ngSubmit)="enviarFoto()">
               <h3>Enviar foto ({{ d.fotosRestantes }} {{ d.fotosRestantes === 1 ? 'restante' : 'restantes' }})</h3>
               @if (previa(); as u) {
@@ -118,12 +124,16 @@ import { anos, iniciais, mensagemDeErro, periodo, rotuloMotivoFim, rotuloSexo, r
           @if (d.pai) {
             <div><small>Pai</small><app-cartao-pessoa [pessoa]="d.pai" (selecionar)="abrir($event)" /></div>
           } @else {
-            <a class="faltando" [routerLink]="['/pessoa', p.id, 'adicionar']" [queryParams]="{ relacao: 'PAI' }">+ informar o pai</a>
+            @if (sessao.podeEditar()) {
+              <a class="faltando" [routerLink]="['/pessoa', p.id, 'adicionar']" [queryParams]="{ relacao: 'PAI' }">+ informar o pai</a>
+            } @else { <span class="vazio">Pai não informado</span> }
           }
           @if (d.mae) {
             <div><small>Mãe</small><app-cartao-pessoa [pessoa]="d.mae" (selecionar)="abrir($event)" /></div>
           } @else {
-            <a class="faltando" [routerLink]="['/pessoa', p.id, 'adicionar']" [queryParams]="{ relacao: 'MAE' }">+ informar a mãe</a>
+            @if (sessao.podeEditar()) {
+              <a class="faltando" [routerLink]="['/pessoa', p.id, 'adicionar']" [queryParams]="{ relacao: 'MAE' }">+ informar a mãe</a>
+            } @else { <span class="vazio">Mãe não informada</span> }
           }
         </div>
       </section>
@@ -146,7 +156,7 @@ import { anos, iniciais, mensagemDeErro, periodo, rotuloMotivoFim, rotuloSexo, r
                 @if (u.observacao) { <br /><small>{{ u.observacao }}</small> }
               </span>
               <span class="acoes direita">
-                @if (u.parceiro) {
+                @if (u.parceiro && sessao.podeEditar()) {
                   <a class="btn secundario pequeno" [routerLink]="['/pessoa', p.id, 'adicionar']"
                     [queryParams]="{ relacao: 'FILHO', outro: u.parceiro.id }">+ filho(a) deste relacionamento</a>
                 }
@@ -171,9 +181,11 @@ import { anos, iniciais, mensagemDeErro, periodo, rotuloMotivoFim, rotuloSexo, r
         } @empty {
           <p class="vazio">Nenhum relacionamento cadastrado.</p>
         }
-        <a class="btn secundario pequeno" [routerLink]="['/pessoa', p.id, 'adicionar']" [queryParams]="{ relacao: 'PARCEIRO' }">
-          + Novo relacionamento (cônjuge, companheiro(a), namorado(a)…)
-        </a>
+        @if (sessao.podeEditar()) {
+          <a class="btn secundario pequeno" [routerLink]="['/pessoa', p.id, 'adicionar']" [queryParams]="{ relacao: 'PARCEIRO' }">
+            + Novo relacionamento (cônjuge, companheiro(a), namorado(a)…)
+          </a>
+        }
       </section>
 
       @if (d.irmaos.length) {
@@ -189,6 +201,23 @@ import { anos, iniciais, mensagemDeErro, periodo, rotuloMotivoFim, rotuloSexo, r
           </div>
         </section>
       }
+
+      @if (videos().length) {
+        <section class="painel">
+          <h2>Vídeos</h2>
+          <div class="videos">
+            @for (v of videos(); track v.id) {
+              <a class="video" [routerLink]="['/videos']" [queryParams]="{ v: v.id }">
+                <span class="capa-video">
+                  <img [src]="'https://i.ytimg.com/vi/' + v.youtubeId + '/mqdefault.jpg'" [alt]="v.titulo" loading="lazy" />
+                  <span class="play">▶</span>
+                </span>
+                <b>{{ v.titulo }}</b>
+              </a>
+            }
+          </div>
+        </section>
+      }
     } @else if (!erro()) {
       <p class="vazio">Carregando…</p>
     }
@@ -198,6 +227,16 @@ import { anos, iniciais, mensagemDeErro, periodo, rotuloMotivoFim, rotuloSexo, r
     }
   `,
   styles: `
+    .videos { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px; }
+    .video { display: flex; flex-direction: column; gap: 6px; text-decoration: none; color: var(--texto); font-size: .86rem; }
+    .capa-video { position: relative; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; background: var(--marinho); }
+    .capa-video img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .3s; }
+    .video:hover .capa-video img { transform: scale(1.05); }
+    .capa-video .play {
+      position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 42px; height: 42px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center; padding-left: 3px;
+      background: rgba(255,255,255,.92); color: #a87a2c; font-size: 1rem; box-shadow: 0 4px 14px rgba(0,0,0,.3);
+    }
     .cabecalho { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
     .cabecalho h1 { margin: 0; } .cabecalho small { color: var(--cinza); font-weight: 400; }
     .anos { color: var(--cinza); }
@@ -236,10 +275,13 @@ export class PessoaDetalhePage implements OnDestroy {
   private router = inject(Router);
   private cacheFotos = inject(CacheFotos);
   protected sessao = inject(SessaoService);
+  protected auth = inject(AuthService);
 
   readonly id = input.required<string>();
 
   protected readonly detalhe = signal<PessoaDetalhe | null>(null);
+  /** Vídeos da família em que esta pessoa aparece. */
+  protected readonly videos = signal<Video[]>([]);
   protected readonly erro = signal<string | null>(null);
   protected readonly mensagem = signal<string | null>(null);
   /** Foto escolhida (como veio) e a versão enquadrada, que é a enviada. */
@@ -386,5 +428,6 @@ export class PessoaDetalhePage implements OnDestroy {
       next: (d) => this.detalhe.set(d),
       error: (e) => this.erro.set(mensagemDeErro(e)),
     });
+    this.api.videos(id).subscribe({ next: (v) => this.videos.set(v), error: () => this.videos.set([]) });
   }
 }

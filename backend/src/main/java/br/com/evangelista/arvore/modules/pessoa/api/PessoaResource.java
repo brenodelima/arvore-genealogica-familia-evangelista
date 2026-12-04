@@ -34,6 +34,7 @@ import br.com.evangelista.arvore.modules.pessoa.dto.PessoaDados;
 import br.com.evangelista.arvore.modules.pessoa.dto.PessoaResponse;
 import br.com.evangelista.arvore.modules.pessoa.dto.PessoaResumo;
 import io.quarkus.security.Authenticated;
+import jakarta.annotation.security.PermitAll;
 
 @Path("/api/pessoas")
 @Authenticated
@@ -55,44 +56,49 @@ public class PessoaResource {
     FotoService fotoService;
 
     /** Busca por nome ou apelido (sem termo: os primeiros 50 em ordem alfabética). */
+    @PermitAll
     @GET
     public List<PessoaResumo> buscar(@QueryParam("busca") String busca, @QueryParam("limite") Integer limite) {
-        usuarioLogado.exigirAprovado();
+        usuarioLogado.aprovadoOuVisitante();
         int max = limite == null ? 50 : Math.max(1, Math.min(limite, 2000));
         return pessoaService.buscar(busca, max).stream().map(PessoaResumo::de).toList();
     }
 
     /** Por onde começar a árvore (a pessoa do usuário ou o antepassado mais antigo). 204 se a árvore está vazia. */
+    @PermitAll
     @GET
     @Path("/inicial")
     public Response inicial() {
-        var usuario = usuarioLogado.exigirAprovado();
-        Pessoa pessoa = pessoaService.inicial(usuario);
+        var usuario = usuarioLogado.aprovadoOuVisitante();
+        Pessoa pessoa = usuario == null ? pessoaService.raizDaFamilia() : pessoaService.inicial(usuario);
         return pessoa == null ? Response.noContent().build() : Response.ok(PessoaResumo.de(pessoa)).build();
     }
 
     /** O topo da família (antepassado mais antigo), onde a árvore começa. 204 se a árvore está vazia. */
+    @PermitAll
     @GET
     @Path("/raiz")
     public Response raiz() {
-        usuarioLogado.exigirAprovado();
+        usuarioLogado.aprovadoOuVisitante();
         Pessoa pessoa = pessoaService.raizDaFamilia();
         return pessoa == null ? Response.noContent().build() : Response.ok(PessoaResumo.de(pessoa)).build();
     }
 
+    @PermitAll
     @GET
     @Path("/{id}")
     public PessoaDetalhe detalhe(@PathParam("id") Long id) {
-        var usuario = usuarioLogado.exigirAprovado();
+        var usuario = usuarioLogado.aprovadoOuVisitante();
         return arvoreService.detalhe(id, usuario);
     }
 
+    @PermitAll
     @GET
     @Path("/{id}/arvore")
     public ArvoreResponse arvore(@PathParam("id") Long id,
             @QueryParam("acima") @DefaultValue("3") int acima,
             @QueryParam("abaixo") @DefaultValue("3") int abaixo) {
-        usuarioLogado.exigirAprovado();
+        usuarioLogado.aprovadoOuVisitante();
         return arvoreService.montar(id, acima, abaixo);
     }
 
@@ -111,10 +117,11 @@ public class PessoaResource {
         pessoaService.excluir(id);
     }
 
+    @PermitAll
     @GET
     @Path("/{id}/fotos")
     public List<FotoResponse> fotos(@PathParam("id") Long id) {
-        var usuario = usuarioLogado.exigirAprovado();
+        var usuario = usuarioLogado.aprovadoOuVisitante();
         return fotoService.listar(id, usuario);
     }
 

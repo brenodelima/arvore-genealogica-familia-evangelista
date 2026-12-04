@@ -29,11 +29,12 @@ import { SessaoService } from '../core/sessao.service';
             </button>
             <a class="btn secundario" routerLink="/completar-cadastro">Corrigir meus dados</a>
           </div>
+          <p class="dica">Enquanto isso, você já pode <a routerLink="/arvore">ver a árvore da família</a>.</p>
         }
       }
     </div>
   `,
-  styles: `.caixa { max-width: 720px; margin: 24px auto; }`,
+  styles: `.caixa { max-width: 720px; margin: 24px auto; } .dica { margin-top: 16px; color: var(--cinza); }`,
 })
 export class AguardandoPage implements OnInit {
   protected sessao = inject(SessaoService);
@@ -42,21 +43,21 @@ export class AguardandoPage implements OnInit {
 
   async ngOnInit(): Promise<void> {
     const u = await this.sessao.carregar(true);
-    this.seguir(u.status);
+    this.seguir(u?.status ?? null);
   }
 
   protected async verificar(): Promise<void> {
     this.verificando.set(true);
     try {
       const u = await this.sessao.carregar(true);
-      this.seguir(u.status);
+      this.seguir(u?.status ?? null);
     } finally {
       this.verificando.set(false);
     }
   }
 
-  private seguir(status: string): void {
-    if (status === 'APROVADO') this.router.navigate(['/']);
+  private seguir(status: string | null): void {
+    if (status === 'APROVADO' || status === null) this.router.navigate(['/']);
     if (status === 'CADASTRO_INCOMPLETO') this.router.navigate(['/completar-cadastro']);
   }
 }

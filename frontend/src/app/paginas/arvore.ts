@@ -37,15 +37,17 @@ interface RelacionamentoVisao {
       <div class="painel vazia">
         <h1>A árvore ainda está vazia</h1>
         <p>Comece cadastrando o familiar mais antigo que você conhece. Depois é só ir adicionando pais, filhos e relacionamentos a partir dele.</p>
-        <a class="btn" routerLink="/nova-pessoa">Cadastrar o primeiro familiar</a>
+        @if (sessao.podeEditar()) { <a class="btn" routerLink="/nova-pessoa">Cadastrar o primeiro familiar</a> }
       </div>
     } @else if (visao(); as v) {
       <div class="cabecalho">
         <div class="titulo-pagina" style="margin:0"><div><h1>{{ v.foco.pessoa.apelido || v.foco.pessoa.nomeCompleto }}</h1><p>{{ v.foco.pessoa.apelido ? v.foco.pessoa.nomeCompleto : 'Nossa Árvore Genealógica' }}</p></div></div>
         <div class="acoes">
           <a class="btn pequeno" [routerLink]="['/pessoa', v.foco.pessoa.id]">Ver detalhes e fotos</a>
-          <a class="btn secundario pequeno" [routerLink]="['/pessoa', v.foco.pessoa.id, 'adicionar']">+ Adicionar familiar</a>
-          <a class="btn secundario pequeno" [routerLink]="['/pessoa', v.foco.pessoa.id, 'vinculo']">Ligar a alguém já cadastrado</a>
+          @if (sessao.podeEditar()) {
+            <a class="btn secundario pequeno" [routerLink]="['/pessoa', v.foco.pessoa.id, 'adicionar']">+ Adicionar familiar</a>
+            <a class="btn secundario pequeno" [routerLink]="['/pessoa', v.foco.pessoa.id, 'vinculo']">Ligar a alguém já cadastrado</a>
+          }
         </div>
       </div>
 
@@ -112,7 +114,7 @@ interface RelacionamentoVisao {
                     @if (r.parceiro) {
                       <app-cartao-pessoa [pessoa]="r.parceiro.pessoa" [pequeno]="true" [style.view-transition-name]="r.parceiro.vt" (selecionar)="irPara($event)" />
                       @if (!r.uniao.uniaoId && sessao.admin()) {
-                        <a class="definir" [routerLink]="['/pessoa', v.foco.pessoa.id, 'vinculo']" [queryParams]="{ tipo: 'PARCEIRO_DE', com: r.parceiro.pessoa.id }">Definir relacionamento (namoro, casamento…)</a>
+                        <a class="definir" [routerLink]="['/pessoa', v.foco.pessoa.id, 'vinculo']" [queryParams]="{ tipo: 'PARCEIRO_DE', com: r.parceiro.pessoa.id }">Definir relacionamento</a>
                       }
                     } @else {
                       <span class="desconhecido">Outro pai/mãe não informado</span>

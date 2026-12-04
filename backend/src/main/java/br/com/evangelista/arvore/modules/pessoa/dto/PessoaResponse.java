@@ -30,4 +30,10 @@ public record PessoaResponse(
                 p.mae == null ? null : p.mae.id,
                 p.atualizadoEm);
     }
+
+    /** Para visitantes (sem login ou sem aprovação): o telefone não aparece. */
+    public PessoaResponse semTelefone() {
+        return new PessoaResponse(id, nomeCompleto, apelido, sexo, dataNascimento, localNascimento, falecido,
+                dataFalecimento, localFalecimento, null, biografia, paiId, maeId, atualizadoEm);
+    }
 }

@@ -35,7 +35,7 @@ import { dataBR, mensagemDeErro } from '../core/util';
         } @empty {
           <div class="painel vazio-bloco">
             <app-icone nome="camera" [tamanho]="36" />
-            <p>Ainda não há fotos aprovadas. Abra a página de um familiar e use “Enviar foto”.</p>
+            <p>Ainda não há fotos aprovadas.</p>
             <a class="btn secundario" routerLink="/familia">Ver os familiares</a>
           </div>
         }

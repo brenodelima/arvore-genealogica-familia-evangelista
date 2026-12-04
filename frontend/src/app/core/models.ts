@@ -201,3 +201,20 @@ export interface Painel {
   linhaDoTempo: EventoLinhaDoTempo[];
   memorias: Foto[];
 }
+
+/** Vídeo da família no YouTube e os familiares que aparecem nele. */
+export interface Video {
+  id: number;
+  youtubeId: string;
+  titulo: string;
+  descricao: string | null;
+  pessoas: PessoaResumo[];
+  criadoEm: string;
+}
+
+export interface VideoDados {
+  link: string;
+  titulo: string;
+  descricao: string | null;
+  pessoaIds: number[];
+}

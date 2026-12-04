@@ -18,6 +18,7 @@ import br.com.evangelista.arvore.modules.foto.business.FotoService;
 import br.com.evangelista.arvore.modules.foto.business.FotoService.ArquivoFoto;
 import br.com.evangelista.arvore.modules.foto.dto.FotoResponse;
 import io.quarkus.security.Authenticated;
+import jakarta.annotation.security.PermitAll;
 
 @Path("/api/fotos")
 @Authenticated
@@ -32,9 +33,10 @@ public class FotoResource {
 
     /** A imagem em si. O site busca com o token e mostra como blob. */
     @GET
+    @PermitAll
     @Path("/{id}/arquivo")
     public Response arquivo(@PathParam("id") Long id) {
-        var usuario = usuarioLogado.exigirAprovado();
+        var usuario = usuarioLogado.aprovadoOuVisitante();
         ArquivoFoto arquivo = fotoService.arquivo(id, usuario);
         return Response.ok(arquivo.caminho().toFile(), arquivo.contentType())
                 .header("Cache-Control", "private, max-age=86400")

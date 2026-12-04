@@ -1,9 +1,9 @@
 import { Component, computed, input, output } from '@angular/core';
 import { PessoaResumo } from '../core/models';
-import { anos, iniciais } from '../core/util';
+import { iniciais } from '../core/util';
 import { FotoComponent } from './foto';
 
-/** Cartão de uma pessoa na árvore: foto, nome e anos de vida. Cor da borda indica o sexo. */
+/** Cartão de uma pessoa na árvore: foto e nome (datas só na página da pessoa). Cor da borda indica o sexo. */
 @Component({
   selector: 'app-cartao-pessoa',
   imports: [FotoComponent],
@@ -21,7 +21,7 @@ import { FotoComponent } from './foto';
         } @else {
           <span class="nome">{{ p.nomeCompleto }}</span>
         }
-        @if (anosP()) { <span class="anos">{{ anosP() }}</span> }
+        @if (p.falecido) { <span class="anos" title="Falecido(a)">✝</span> }
       </span>
     </button>
   `,
@@ -62,6 +62,5 @@ export class CartaoPessoaComponent {
   readonly pequeno = input(false);
   readonly selecionar = output<PessoaResumo>();
 
-  protected readonly anosP = computed(() => anos(this.pessoa()));
   protected readonly iniciaisP = computed(() => iniciais(this.pessoa()));
 }

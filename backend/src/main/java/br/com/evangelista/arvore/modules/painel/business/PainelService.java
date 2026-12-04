@@ -12,7 +12,6 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 
-import br.com.evangelista.arvore.core.security.UsuarioLogado;
 import br.com.evangelista.arvore.modules.foto.domain.Foto;
 import br.com.evangelista.arvore.modules.foto.dto.FotoResponse;
 import br.com.evangelista.arvore.modules.painel.dto.PainelDtos.EventoLinhaDoTempo;
@@ -32,13 +31,9 @@ import br.com.evangelista.arvore.modules.uniao.domain.Uniao;
 public class PainelService {
 
     @Inject
-    UsuarioLogado usuarioLogado;
-
-    @Inject
     PessoaService pessoaService;
 
     public PainelResponse painel() {
-        usuarioLogado.exigirAprovado();
         Pessoa raiz = pessoaService.raizDaFamilia();
         List<NovoMembro> novos = Pessoa.<Pessoa>find("order by criadoEm desc, id desc").page(0, 4).list()
                 .stream()
@@ -58,7 +53,6 @@ public class PainelService {
 
     /** Fotos aprovadas, das mais novas para as mais antigas. */
     public List<FotoResponse> memorias(int limite) {
-        usuarioLogado.exigirAprovado();
         return Foto.<Foto>find("aprovada = true order by id desc").page(0, limite).list()
                 .stream().map(FotoResponse::de).toList();
     }
@@ -69,7 +63,6 @@ public class PainelService {
      * @param recentesPrimeiro true: do mais recente ao mais antigo; false: em ordem cronológica
      */
     public List<EventoLinhaDoTempo> linhaDoTempo(boolean recentesPrimeiro) {
-        usuarioLogado.exigirAprovado();
         List<EventoLinhaDoTempo> eventos = new ArrayList<>();
         for (Pessoa p : Pessoa.<Pessoa>listAll()) {
             if (p.dataNascimento != null) {
@@ -83,7 +76,6 @@ public class PainelService {
         }
         for (Uniao u : Uniao.<Uniao>list("dataInicio is not null")) {
             String rotulo = switch (u.tipo) {
-                case CASAMENTO -> "Casamento";
                 case UNIAO_ESTAVEL -> "União";
                 case NAMORO -> "Namoro";
                 default -> "Relacionamento";

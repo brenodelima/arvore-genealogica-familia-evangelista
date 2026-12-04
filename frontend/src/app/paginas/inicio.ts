@@ -1,12 +1,13 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, ElementRef, OnDestroy, computed, inject, signal, viewChild } from '@angular/core';
+import { Component, ElementRef, OnDestroy, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AberturaComponent } from '../componentes/abertura';
 import { FotoComponent } from '../componentes/foto';
 import { IconeComponent } from '../componentes/icone';
 import { ApiService } from '../core/api.service';
+import { SessaoService } from '../core/sessao.service';
 import { Arvore, DescendenteNo, Painel, PessoaResumo } from '../core/models';
-import { anos, dataBR, iniciais, mensagemDeErro, nomeCurto } from '../core/util';
+import { dataBR, iniciais, mensagemDeErro, nomeAbreviado, nomeCurto } from '../core/util';
 
 interface FilhoPrevia {
   pessoa: PessoaResumo;
@@ -58,10 +59,25 @@ function deveMostrarAbertura(): boolean {
       <section class="cartao arvore-previa revelar" style="--atraso: 120ms">
         <header>
           <h2>Nossa Árvore Genealógica</h2>
-          <a class="btn secundario pequeno" routerLink="/arvore">Ver Árvore Completa <app-icone nome="seta" [tamanho]="16" /></a>
+          <div class="ferramentas">
+            @if (previa()) {
+              <div class="zoom" role="group" aria-label="Tamanho da árvore">
+                <button type="button" (click)="mudarZoom(-0.1)" [disabled]="zoomAtual() <= ZOOM_MIN" title="Diminuir" aria-label="Diminuir">
+                  <app-icone nome="menos" [tamanho]="16" />
+                </button>
+                <button type="button" class="porcentagem" (click)="zoomManual.set(null)"
+                  [title]="zoomManual() === null ? 'Ajustado à tela' : 'Ajustar à tela'">{{ porcentagem() }}%</button>
+                <button type="button" (click)="mudarZoom(0.1)" [disabled]="zoomAtual() >= ZOOM_MAX" title="Aumentar" aria-label="Aumentar">
+                  <app-icone nome="mais" [tamanho]="16" />
+                </button>
+              </div>
+            }
+            <a class="btn secundario pequeno" routerLink="/arvore">Ver Árvore Completa <app-icone nome="seta" [tamanho]="16" /></a>
+          </div>
         </header>
         @if (previa(); as a) {
-          <div class="previa">
+          <div class="previa" #caixaPrevia>
+           <div class="previa-conteudo" #conteudoPrevia [style.zoom]="zoomAtual()">
             <div class="casal">
               <ng-container [ngTemplateOutlet]="mini" [ngTemplateOutletContext]="{ $implicit: a.pessoa, grande: true }" />
               @if (conjuge(); as c) {
@@ -91,11 +107,12 @@ function deveMostrarAbertura(): boolean {
                 <p class="mais-filhos">e mais {{ maisFilhos() }} filho(s) — veja na árvore completa</p>
               }
             }
+           </div>
           </div>
         } @else if (painel() && !painel()!.raiz) {
           <div class="vazio-bloco">
             <p>A árvore ainda está vazia. Comece pelo familiar mais antigo que você conhece.</p>
-            <a class="btn" routerLink="/nova-pessoa">Cadastrar o primeiro familiar</a>
+            @if (sessao.podeEditar()) { <a class="btn" routerLink="/nova-pessoa">Cadastrar o primeiro familiar</a> }
           </div>
         } @else {
           <p class="vazio">Carregando…</p>
@@ -146,7 +163,7 @@ function deveMostrarAbertura(): boolean {
                 }
               </li>
             } @empty {
-              <li class="vazio">{{ painel() ? 'Cadastre datas de nascimento e de casamento para montar a linha do tempo.' : 'Carregando…' }}</li>
+              <li class="vazio">{{ painel() ? 'Cadastre datas de nascimento e de relacionamentos para montar a linha do tempo.' : 'Carregando…' }}</li>
             }
           </ol>
         </section>
@@ -201,8 +218,8 @@ function deveMostrarAbertura(): boolean {
     <ng-template #mini let-p let-grande="grande" let-pequeno="pequeno">
       <a class="mini" [class.grande]="grande" [class.pequeno]="pequeno" [routerLink]="['/arvore', p.id]" [title]="p.nomeCompleto">
         <app-foto class="foto" [fotoId]="p.fotoId" [iniciais]="iniciais(p)" [alt]="p.nomeCompleto" />
-        <span class="nome">{{ nomeCurto(p.nomeCompleto) }}</span>
-        @if (anos(p)) { <span class="anos">{{ anos(p) }}</span> }
+        <span class="nome">{{ nomeAbreviado(p) }}</span>
+        @if (p.falecido) { <span class="anos" title="Falecido(a)">✝</span> }
       </a>
     </ng-template>
   `,
@@ -256,7 +273,15 @@ function deveMostrarAbertura(): boolean {
     .vazio-bloco { text-align: center; padding: 30px 10px; }
 
     /* ---------- prévia da árvore */
-    .previa { display: flex; flex-direction: column; align-items: center; overflow-x: auto; padding: 6px 0 4px; }
+    .ferramentas { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+    .zoom { display: inline-flex; align-items: center; border: 1px solid var(--borda); border-radius: 999px; background: #fff; overflow: hidden; }
+    .zoom button { display: inline-flex; align-items: center; justify-content: center; height: 32px; min-width: 34px; padding: 0 8px; border: 0; background: none; color: var(--marinho); }
+    .zoom button:hover:not(:disabled) { background: #fcf8ef; }
+    .zoom button:disabled { opacity: .35; cursor: default; }
+    .zoom .porcentagem { min-width: 54px; font-size: .8rem; font-weight: 600; border-left: 1px solid var(--borda); border-right: 1px solid var(--borda); }
+    /* largo demais: rola para o lado, a partir da esquerda (centralizar cortaria o começo) */
+    .previa { overflow-x: auto; padding: 6px 0 4px; }
+    .previa-conteudo { display: flex; flex-direction: column; align-items: center; width: max-content; margin: 0 auto; }
     .casal { position: relative; display: flex; align-items: flex-start; gap: 10px; padding: 12px 18px; border-radius: 18px; background: linear-gradient(180deg, #fffaf0, #fff); border: 1px solid #f0e2c2; }
     .casal .coracao { align-self: center; margin-top: -24px; color: var(--ouro); }
     .previa .arvore-desc { min-width: max-content; }
@@ -351,6 +376,7 @@ function deveMostrarAbertura(): boolean {
 })
 export class InicioPage implements OnDestroy {
   private api = inject(ApiService);
+  protected sessao = inject(SessaoService);
   private faixa = viewChild<ElementRef<HTMLElement>>('faixa');
 
   protected readonly painel = signal<Painel | null>(null);
@@ -363,9 +389,21 @@ export class InicioPage implements OnDestroy {
   private fimAbertura: ReturnType<typeof setTimeout> | undefined;
 
   protected readonly iniciais = iniciais;
-  protected readonly anos = anos;
   protected readonly dataBR = dataBR;
   protected readonly nomeCurto = nomeCurto;
+  protected readonly nomeAbreviado = nomeAbreviado;
+
+  // ---- zoom da prévia da árvore: começa ajustado à largura da tela; os botões mudam à mão
+  protected readonly ZOOM_MIN = 0.5;
+  protected readonly ZOOM_MAX = 1.5;
+  private readonly caixaPrevia = viewChild<ElementRef<HTMLElement>>('caixaPrevia');
+  private readonly conteudoPrevia = viewChild<ElementRef<HTMLElement>>('conteudoPrevia');
+  /** null = ajustado automaticamente à tela. */
+  protected readonly zoomManual = signal<number | null>(null);
+  private readonly zoomAjustado = signal(1);
+  protected readonly zoomAtual = computed(() => this.zoomManual() ?? this.zoomAjustado());
+  protected readonly porcentagem = computed(() => Math.round(this.zoomAtual() * 100));
+  private observadorTamanho?: ResizeObserver;
 
   /** Primeiro parceiro(a) cadastrado da raiz, mostrado ao lado dela. */
   protected readonly conjuge = computed(() => this.previa()?.unioes.find((u) => u.parceiro)?.parceiro ?? null);
@@ -382,6 +420,18 @@ export class InicioPage implements OnDestroy {
   protected readonly maisFilhos = computed(() => Math.max(0, this.todosFilhos().length - MAX_FILHOS));
 
   constructor() {
+    // quando a prévia aparece, acompanha a largura do card para manter a árvore inteira à vista
+    effect(() => {
+      const caixa = this.caixaPrevia()?.nativeElement;
+      const conteudo = this.conteudoPrevia()?.nativeElement;
+      untracked(() => {
+        this.observadorTamanho?.disconnect();
+        if (!caixa || !conteudo) return;
+        this.observadorTamanho = new ResizeObserver(() => this.ajustarZoom());
+        this.observadorTamanho.observe(caixa);
+        this.observadorTamanho.observe(conteudo);
+      });
+    });
     if (this.abertura()) document.documentElement.classList.add('em-abertura');
     this.api.painel().subscribe({
       next: (p) => {
@@ -393,6 +443,7 @@ export class InicioPage implements OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.observadorTamanho?.disconnect();
     clearTimeout(this.fimAbertura);
     document.documentElement.classList.remove('em-abertura', 'revelando');
   }
@@ -424,6 +475,24 @@ export class InicioPage implements OnDestroy {
     this.abertura.set(false);
     // espera as entradas em sequência terminarem antes de soltar a página
     this.fimAbertura = setTimeout(() => document.documentElement.classList.remove('em-abertura', 'revelando'), 1600);
+  }
+
+  protected mudarZoom(passo: number): void {
+    const novo = Math.round((this.zoomAtual() + passo) * 10) / 10;
+    this.zoomManual.set(Math.min(this.ZOOM_MAX, Math.max(this.ZOOM_MIN, novo)));
+  }
+
+  /** Tamanho em que a árvore inteira cabe na largura do card (no máximo 100%). */
+  private ajustarZoom(): void {
+    const caixa = this.caixaPrevia()?.nativeElement;
+    const conteudo = this.conteudoPrevia()?.nativeElement;
+    if (!caixa || !conteudo) return;
+    // a largura na tela já vem com o zoom atual: dividindo, temos a largura real da árvore
+    const larguraReal = conteudo.getBoundingClientRect().width / this.zoomAtual();
+    if (!larguraReal) return;
+    const cabe = (caixa.clientWidth - 4) / larguraReal;
+    const ajuste = Math.min(1, Math.max(this.ZOOM_MIN, Math.floor(cabe * 100) / 100));
+    if (Math.abs(ajuste - this.zoomAjustado()) > 0.005) this.zoomAjustado.set(ajuste);
   }
 
   protected rolar(direcao: number): void {

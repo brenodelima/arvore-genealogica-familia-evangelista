@@ -18,12 +18,29 @@ import {
   Uniao,
   UniaoDados,
   Usuario,
+  Video,
+  VideoDados,
 } from './models';
 
 /** Todas as chamadas à API do backend Quarkus. */
 @Injectable({ providedIn: 'root' })
 export class ApiService {
   private http = inject(HttpClient);
+
+  // ---- vídeos da família
+  videos(pessoaId?: number): Observable<Video[]> {
+    const params = pessoaId ? new HttpParams().set('pessoa', pessoaId) : undefined;
+    return this.http.get<Video[]>('/api/videos', { params });
+  }
+  criarVideo(dados: VideoDados): Observable<Video> {
+    return this.http.post<Video>('/api/videos', dados);
+  }
+  atualizarVideo(id: number, dados: VideoDados): Observable<Video> {
+    return this.http.put<Video>(`/api/videos/${id}`, dados);
+  }
+  excluirVideo(id: number): Observable<void> {
+    return this.http.delete<void>(`/api/videos/${id}`);
+  }
 
   // ---- usuário logado
   eu(): Observable<Usuario> {

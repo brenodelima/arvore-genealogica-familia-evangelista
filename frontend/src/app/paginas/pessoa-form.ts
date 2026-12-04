@@ -173,7 +173,7 @@ export class PessoaFormPage {
   protected uniao: { tipo: TipoUniao; dataInicio: string | null; dataFim: string | null; motivoFim: MotivoFimUniao | null } =
     { tipo: 'CASAMENTO', dataInicio: null, dataFim: null, motivoFim: null };
   /** Relacionamento dos pais, quando o outro genitor ainda não é parceiro(a) cadastrado(a). */
-  protected tipoUniaoPais: TipoUniao = 'OUTRO';
+  protected tipoUniaoPais: TipoUniao = 'CASAMENTO';
   protected pai: PessoaResumo | null = null;
   protected mae: PessoaResumo | null = null;
   protected observacao = '';

@@ -159,6 +159,8 @@ table.tabela tbody tr:hover { background: #fcfaf5; }
 
 /* ---------- abertura: o site se forma atrás da foto de Campo Preto */
 html.em-abertura { overflow: hidden; }
+/* invisíveis durante a abertura: também não podem receber cliques (o "Entrar" ficaria sobre o "Pular") */
+html.em-abertura:not(.revelando) .lateral, html.em-abertura:not(.revelando) .topo { pointer-events: none; }
 html.em-abertura .lateral { opacity: 0; transition: opacity 1s ease .1s; }
 html.em-abertura .topo { opacity: 0; transform: translateY(-18px); transition: opacity .8s ease .25s, transform .8s cubic-bezier(.2,.7,.2,1) .25s; }
 html.em-abertura .revelar {
@@ -173,6 +175,9 @@ html.em-abertura.revelando .revelar { opacity: 1; transform: none; }
    Só o conteúdo (main) anima: a tela antiga some depressa e a nova sobe de leve.
    Menu lateral e barra superior ficam parados. */
 main { view-transition-name: conteudo; }
+/* O view-transition-name faz do main uma camada própria: com um visor aberto (foto, vídeo), o topo desce
+   para trás dele, senão a barra de busca ficaria por cima. */
+html:has(.visor) .topo { z-index: auto; }
 ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
 ::view-transition-group(conteudo) { animation-duration: .4s; }
 ::view-transition-old(conteudo) { animation: tela-sai .18s ease-in both; }

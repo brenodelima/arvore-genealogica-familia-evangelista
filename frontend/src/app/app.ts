@@ -34,7 +34,7 @@ interface ItemMenu {
           <span class="lema">Nossa história, nossas raízes,<br />nosso legado!</span>
         </a>
 
-        @if (aprovado()) {
+        @if (navegar()) {
           <nav>
             @for (item of menu(); track item.rotulo) {
               <a [routerLink]="item.link" routerLinkActive="ativo" [routerLinkActiveOptions]="{ exact: !!item.exato }">
@@ -60,7 +60,7 @@ interface ItemMenu {
           <button class="abrir-menu" (click)="menuAberto.set(true)" aria-label="Abrir menu">
             <app-icone nome="menu" [tamanho]="22" />
           </button>
-          @if (aprovado()) {
+          @if (navegar()) {
             <div class="busca-topo">
               <app-icone nome="busca" [tamanho]="18" class="lupa" />
               <app-busca-pessoa placeholder="Pesquisar familiar…" [limparAoEscolher]="true"
@@ -74,6 +74,11 @@ interface ItemMenu {
                 @if (sessao.totalPendencias() > 0) { <span class="ponto">{{ sessao.totalPendencias() }}</span> }
               </a>
             }
+            @if (!sessao.logado()) {
+              <button class="btn pequeno entrar" (click)="auth.entrar()">
+                <app-icone nome="entrar" [tamanho]="17" /> <span>Entrar</span>
+              </button>
+            } @else {
             <div class="usuario">
               <button class="perfil" (click)="contaAberta.set(!contaAberta())" (blur)="fecharConta()">
                 <app-foto class="avatar" [fotoId]="sessao.usuario()?.pessoaFotoId ?? null" [iniciais]="iniciaisUsuario()" />
@@ -96,6 +101,7 @@ interface ItemMenu {
                 </div>
               }
             </div>
+            }
           </div>
         </header>
         <main>
@@ -156,6 +162,7 @@ interface ItemMenu {
       background: #e5484d; color: #fff; font-size: .68rem; font-weight: 700; line-height: 18px; text-align: center; border: 2px solid var(--creme);
     }
     .usuario { position: relative; }
+    .entrar { display: inline-flex; align-items: center; gap: 7px; }
     .perfil { display: flex; align-items: center; gap: 10px; background: none; border: none; padding: 4px; color: var(--marinho); font-weight: 600; }
     .avatar { width: 40px; height: 40px; border-radius: 50%; border: 2px solid var(--ouro-claro); font-size: .85rem; }
     .perfil .nome { max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -200,7 +207,8 @@ export class App implements OnInit {
   protected readonly menuAberto = signal(false);
   protected readonly contaAberta = signal(false);
 
-  protected readonly aprovado = computed(() => this.sessao.usuario()?.status === 'APROVADO');
+  /** Menu e busca: para visitantes e usuários; some só enquanto o cadastro não foi preenchido. */
+  protected readonly navegar = computed(() => this.sessao.usuario()?.status !== 'CADASTRO_INCOMPLETO');
   protected readonly primeiroNome = computed(() => {
     const nome = this.sessao.usuario()?.nomeCompleto;
     return nome ? nome.trim().split(/\s+/)[0] : this.auth.usuario;
@@ -211,14 +219,16 @@ export class App implements OnInit {
   });
 
   protected readonly menu = computed<ItemMenu[]>(() => {
+    const editar = this.sessao.podeEditar();
     const itens: ItemMenu[] = [
       { rotulo: 'Início', icone: 'inicio', link: '/', exato: true },
       { rotulo: 'Nossa Árvore', icone: 'arvore', link: '/arvore' },
       { rotulo: 'Família', icone: 'familia', link: '/familia' },
-      { rotulo: 'Adicionar Familiar', icone: 'adicionar', link: '/nova-pessoa' },
+      ...(editar ? [{ rotulo: 'Adicionar Familiar', icone: 'adicionar', link: '/nova-pessoa' }] : []),
       { rotulo: 'Linha do Tempo', icone: 'linha', link: '/linha-do-tempo' },
       { rotulo: 'Memórias', icone: 'memorias', link: '/memorias' },
-      { rotulo: 'Minhas Solicitações', icone: 'solicitacoes', link: '/minhas-solicitacoes' },
+      { rotulo: 'Vídeos da Família', icone: 'video', link: '/videos' },
+      ...(editar ? [{ rotulo: 'Minhas Solicitações', icone: 'solicitacoes', link: '/minhas-solicitacoes' }] : []),
     ];
     if (this.sessao.admin()) {
       itens.push({ rotulo: 'Administração', icone: 'admin', link: '/admin', selo: this.sessao.totalPendencias() });

@@ -38,7 +38,7 @@ public class FotoService {
     @ConfigProperty(name = "arvore.fotos.tamanho-maximo", defaultValue = "5242880")
     long tamanhoMaximo;
 
-    /** Fotos que o usuário pode ver: aprovadas, ou pendentes se for o administrador ou quem enviou. */
+    /** Fotos que o usuário pode ver: aprovadas, ou pendentes se for o administrador ou quem enviou (null = visitante). */
     public List<FotoResponse> listar(Long pessoaId, Usuario usuario) {
         return Foto.daPessoa(pessoaId).stream()
                 .map(f -> (Foto) f)
@@ -138,9 +138,13 @@ public class FotoService {
         return foto;
     }
 
+    /** usuario null = visitante: só as aprovadas. */
     private static boolean podeVer(Foto foto, Usuario usuario) {
-        return foto.aprovada || usuario.ehAdmin()
-                || (foto.enviadaPor != null && foto.enviadaPor.id.equals(usuario.id));
+        if (foto.aprovada) {
+            return true;
+        }
+        return usuario != null && (usuario.ehAdmin()
+                || (foto.enviadaPor != null && foto.enviadaPor.id.equals(usuario.id)));
     }
 
     /** Confere pelos primeiros bytes que é mesmo uma imagem JPEG, PNG ou WEBP: {contentType, extensão}. */

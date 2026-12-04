@@ -10,14 +10,13 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 
-import br.com.evangelista.arvore.modules.foto.dto.FotoResponse;
 import br.com.evangelista.arvore.modules.painel.business.PainelService;
 import br.com.evangelista.arvore.modules.painel.dto.PainelDtos.EventoLinhaDoTempo;
 import br.com.evangelista.arvore.modules.painel.dto.PainelDtos.PainelResponse;
-import io.quarkus.security.Authenticated;
+import jakarta.annotation.security.PermitAll;
 
 @Path("/api")
-@Authenticated
+@PermitAll
 @Produces(MediaType.APPLICATION_JSON)
 public class PainelResource {
 
@@ -36,12 +35,5 @@ public class PainelResource {
     @Path("/linha-do-tempo")
     public List<EventoLinhaDoTempo> linhaDoTempo(@QueryParam("ordem") @DefaultValue("recentes") String ordem) {
         return painelService.linhaDoTempo(!"antigos".equals(ordem));
-    }
-
-    /** Galeria: fotos aprovadas de todos os familiares. */
-    @GET
-    @Path("/memorias")
-    public List<FotoResponse> memorias(@QueryParam("limite") @DefaultValue("200") int limite) {
-        return painelService.memorias(Math.max(1, Math.min(500, limite)));
     }
 }

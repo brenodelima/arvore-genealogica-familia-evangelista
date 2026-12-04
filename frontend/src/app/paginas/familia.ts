@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { FotoComponent } from '../componentes/foto';
 import { IconeComponent } from '../componentes/icone';
 import { ApiService } from '../core/api.service';
+import { SessaoService } from '../core/sessao.service';
 import { PessoaResumo } from '../core/models';
 import { anos, iniciais, mensagemDeErro } from '../core/util';
 
@@ -18,7 +19,9 @@ type Filtro = 'todos' | 'vivos' | 'falecidos';
         <h1>Família</h1>
         <p>{{ pessoas().length }} familiares cadastrados</p>
       </div>
-      <a class="btn" routerLink="/nova-pessoa"><app-icone nome="adicionar" [tamanho]="18" /> Adicionar familiar</a>
+      @if (sessao.podeEditar()) {
+        <a class="btn" routerLink="/nova-pessoa"><app-icone nome="adicionar" [tamanho]="18" /> Adicionar familiar</a>
+      }
     </div>
 
     <div class="filtros">
@@ -83,6 +86,7 @@ type Filtro = 'todos' | 'vivos' | 'falecidos';
 })
 export class FamiliaPage {
   private api = inject(ApiService);
+  protected sessao = inject(SessaoService);
 
   protected readonly pessoas = signal<PessoaResumo[]>([]);
   protected readonly carregando = signal(true);

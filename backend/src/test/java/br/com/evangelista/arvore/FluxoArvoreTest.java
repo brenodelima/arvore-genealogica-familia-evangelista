@@ -85,7 +85,8 @@ class FluxoArvoreTest {
     @Order(3)
     @TestSecurity(user = "membro")
     void membroPrecisaCompletarCadastroESerAprovado() {
-        given().when().get("/api/pessoas").then().statusCode(403);
+        // Ver a árvore é aberto a todos; pedir alterações exige cadastro aprovado
+        given().when().get("/api/pessoas").then().statusCode(200);
 
         given().contentType(ContentType.JSON)
                 .body(Map.of("nomeCompleto", "Fulano", "dataNascimento", "1990-01-01", "telefone", "123"))
@@ -98,7 +99,11 @@ class FluxoArvoreTest {
                 .body("status", equalTo("AGUARDANDO_APROVACAO"))
                 .extract().jsonPath().getLong("id");
 
-        given().when().get("/api/pessoas").then().statusCode(403);
+        // Enquanto não é aprovado, vê a árvore como visitante, mas não pede alterações
+        given().when().get("/api/pessoas").then().statusCode(200);
+        given().contentType(ContentType.JSON)
+                .body(Map.of("tipo", "NOVA_PESSOA", "dados", Map.of("pessoa", pessoa("Teste", "MASCULINO", null))))
+                .when().post("/api/solicitacoes").then().statusCode(403);
     }
 
     @Test
@@ -226,6 +231,59 @@ class FluxoArvoreTest {
         novaPessoa(pessoa("Velho Zé Evangelista", "MASCULINO", null), relacao("PAI_DE", antonio, null, null));
         given().when().get("/api/pessoas/raiz").then().statusCode(200)
                 .body("nomeCompleto", equalTo("Velho Zé Evangelista"));
+    }
+
+    @Test
+    @Order(11)
+    void visitanteSemLoginSoVisualiza() {
+        // pessoas, árvore, início e linha do tempo abertos a todos; telefone não aparece
+        given().when().get("/api/pessoas/raiz").then().statusCode(200);
+        given().when().get("/api/pessoas/inicial").then().statusCode(200);
+        given().when().get("/api/pessoas/" + joao + "/arvore?acima=1&abaixo=1").then().statusCode(200);
+        given().when().get("/api/pessoas/" + joao).then().statusCode(200)
+                .body("pessoa.nomeCompleto", equalTo("João Evangelista"))
+                .body("pessoa.telefone", nullValue());
+        given().when().get("/api/painel").then().statusCode(200);
+        given().when().get("/api/memorias").then().statusCode(200);
+        given().when().get("/api/videos").then().statusCode(200);
+        // o resto continua exigindo login
+        given().when().get("/api/me").then().statusCode(401);
+        given().when().get("/api/admin/pendencias").then().statusCode(401);
+        given().contentType(ContentType.JSON).body(Map.of("tipo", "NOVA_PESSOA", "dados", Map.of()))
+                .when().post("/api/solicitacoes").then().statusCode(401);
+        given().contentType(ContentType.JSON).body(Map.of("link", "bDktE_lXQ1U", "titulo", "x"))
+                .when().post("/api/videos").then().statusCode(401);
+    }
+
+    @Test
+    @Order(12)
+    @TestSecurity(user = "admin", roles = "admin")
+    void videosDaFamiliaComQuemAparece() {
+        long videoId = given().contentType(ContentType.JSON)
+                .body(Map.of("link", "https://www.youtube.com/watch?v=bDktE_lXQ1U&t=42s",
+                        "titulo", "A fundação do Campo Preto",
+                        "descricao", "Tia Noca conta a história.",
+                        "pessoaIds", java.util.List.of(joao, maria)))
+                .when().post("/api/videos").then().statusCode(200)
+                .body("youtubeId", equalTo("bDktE_lXQ1U"))
+                .body("pessoas", hasSize(2))
+                .extract().jsonPath().getLong("id");
+
+        given().when().get("/api/videos?pessoa=" + maria).then().statusCode(200)
+                .body("", hasSize(1)).body("[0].titulo", equalTo("A fundação do Campo Preto"));
+        given().when().get("/api/videos?pessoa=" + pedro).then().statusCode(200).body("", hasSize(0));
+
+        // outros formatos de link
+        given().contentType(ContentType.JSON)
+                .body(Map.of("link", "youtu.be/bDktE_lXQ1U?si=abc", "titulo", "Curto", "pessoaIds", java.util.List.of(pedro)))
+                .when().put("/api/videos/" + videoId).then().statusCode(200)
+                .body("youtubeId", equalTo("bDktE_lXQ1U")).body("pessoas", hasSize(1));
+        given().contentType(ContentType.JSON).body(Map.of("link", "https://vimeo.com/123", "titulo", "Outro site"))
+                .when().post("/api/videos").then().statusCode(400)
+                .body("mensagem", containsString("YouTube"));
+
+        given().when().delete("/api/videos/" + videoId).then().statusCode(204);
+        given().when().get("/api/videos").then().statusCode(200).body("", hasSize(0));
     }
 
     // ------------------------------------------------------------------ apoio

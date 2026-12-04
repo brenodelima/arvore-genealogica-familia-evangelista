@@ -66,7 +66,7 @@ public class UniaoService {
         }
         uniao.pessoaA = a;
         uniao.pessoaB = b;
-        uniao.tipo = d.tipo() == null ? TipoUniao.OUTRO : d.tipo();
+        uniao.tipo = d.tipo() == null || d.tipo() == TipoUniao.OUTRO ? TipoUniao.CASAMENTO : d.tipo();
         uniao.dataInicio = inicio;
         uniao.dataFim = fim;
         uniao.motivoFim = fim == null && d.motivoFim() == null ? null : d.motivoFim();

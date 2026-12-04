@@ -58,6 +58,7 @@ export class CompletarCadastroPage implements OnInit {
 
   async ngOnInit(): Promise<void> {
     const u = await this.sessao.carregar();
+    if (!u) return;
     this.dados = {
       nomeCompleto: u.nomeCompleto ?? '',
       dataNascimento: u.dataNascimento ?? '',

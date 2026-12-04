@@ -1,22 +1,33 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { ApiService } from './api.service';
+import { AuthService } from './auth.service';
 import { Pendencias, Usuario } from './models';
 
-/** Situação do usuário logado (cadastro, aprovação, perfil) e pendências do administrador. */
+/**
+ * Situação de quem está usando o site: visitante (sem login) ou usuário logado (cadastro, aprovação,
+ * perfil), mais as pendências do administrador.
+ */
 @Injectable({ providedIn: 'root' })
 export class SessaoService {
   private api = inject(ApiService);
+  private auth = inject(AuthService);
 
+  /** null = visitante (ou ainda carregando). */
   readonly usuario = signal<Usuario | null>(null);
   readonly pendencias = signal<Pendencias | null>(null);
+  readonly logado = signal(this.auth.logado);
   readonly admin = computed(() => this.usuario()?.admin === true && this.usuario()?.status === 'APROVADO');
+  /** Pode pedir inclusões e alterações, enviar fotos... (cadastro aprovado). */
+  readonly podeEditar = computed(() => this.usuario()?.status === 'APROVADO');
   readonly totalPendencias = computed(() => {
     const p = this.pendencias();
     return p ? p.usuarios + p.solicitacoes + p.fotos : 0;
   });
 
-  async carregar(forcar = false): Promise<Usuario> {
+  /** O usuário logado; null para visitantes. */
+  async carregar(forcar = false): Promise<Usuario | null> {
+    if (!this.auth.logado) return null;
     const atual = this.usuario();
     if (atual && !forcar) return atual;
     const usuario = await firstValueFrom(this.api.eu());

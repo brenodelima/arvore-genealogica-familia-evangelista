@@ -54,12 +54,14 @@ public class ArvoreService {
                 abaixo > 0 ? unioesDe(pessoa, abaixo - 1) : List.of());
     }
 
+    /** @param usuario quem está vendo; null = visitante (sem telefone, só fotos aprovadas) */
     public PessoaDetalhe detalhe(Long pessoaId, Usuario usuario) {
         Pessoa pessoa = pessoaService.obter(pessoaId);
         var fotos = fotoService.listar(pessoaId, usuario);
         long totalFotos = Foto.count("pessoa.id", pessoaId);
+        PessoaResponse dados = PessoaResponse.de(pessoa);
         return new PessoaDetalhe(
-                PessoaResponse.de(pessoa),
+                usuario == null ? dados.semTelefone() : dados,
                 PessoaResumo.de(pessoa.pai),
                 PessoaResumo.de(pessoa.mae),
                 unioesDe(pessoa, 0),

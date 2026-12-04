@@ -1,13 +1,30 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
+import { AuthService } from './auth.service';
 import { SessaoService } from './sessao.service';
 
-/** Só entra na árvore quem completou o cadastro e foi aprovado pelo administrador. */
-export const aprovadoGuard: CanActivateFn = async () => {
+/**
+ * Telas de visualização: abertas a todos. Só quem entrou e ainda não preencheu o cadastro
+ * é levado a completá-lo primeiro.
+ */
+export const visitaGuard: CanActivateFn = async () => {
   const sessao = inject(SessaoService);
   const router = inject(Router);
+  const usuario = await sessao.carregar().catch(() => null);
+  return usuario?.status === 'CADASTRO_INCOMPLETO' ? router.parseUrl('/completar-cadastro') : true;
+};
+
+/** Telas de inclusão e alteração: pedem o login e o cadastro aprovado pelo administrador. */
+export const aprovadoGuard: CanActivateFn = async (_rota, estado) => {
+  const auth = inject(AuthService);
+  const sessao = inject(SessaoService);
+  const router = inject(Router);
+  if (!auth.logado) {
+    await auth.entrar(estado.url);
+    return false;
+  }
   const usuario = await sessao.carregar();
-  switch (usuario.status) {
+  switch (usuario?.status) {
     case 'APROVADO':
       return true;
     case 'CADASTRO_INCOMPLETO':
@@ -15,6 +32,16 @@ export const aprovadoGuard: CanActivateFn = async () => {
     default:
       return router.parseUrl('/aguardando');
   }
+};
+
+/** Telas que só precisam do login (completar cadastro, aguardando aprovação). */
+export const logadoGuard: CanActivateFn = async (_rota, estado) => {
+  const auth = inject(AuthService);
+  if (!auth.logado) {
+    await auth.entrar(estado.url);
+    return false;
+  }
+  return true;
 };
 
 export const adminGuard: CanActivateFn = async () => {
