@@ -4,13 +4,15 @@ import { Router, RouterLink } from '@angular/router';
 import { Observable } from 'rxjs';
 import { BuscaPessoaComponent } from '../componentes/busca-pessoa';
 import { ApiService } from '../core/api.service';
-import { PessoaDados, PessoaDetalhe, PessoaResumo, RelacaoDados, Sexo, TipoUniao, MotivoFimUniao } from '../core/models';
+import { PessoaDados, PessoaDetalhe, PessoaResumo, RelacaoDados, Sexo } from '../core/models';
 import { SessaoService } from '../core/sessao.service';
-import { MOTIVOS_FIM, SEXOS, TIPOS_UNIAO, mensagemDeErro, textoOuNulo } from '../core/util';
+import { SEXOS, mensagemDeErro, textoOuNulo } from '../core/util';
 
 type Modo = 'adicionar' | 'editar' | 'nova';
 /** Relação do NOVO familiar com a pessoa de referência. */
 type Relacao = 'PAI' | 'MAE' | 'FILHO' | 'PARCEIRO';
+/** Algo que impede salvar: o campo (para marcar e levar até ele) e o aviso para a pessoa. */
+type Problema = { campo: 'relacao' | 'outro' | 'nome' | 'nasc' | 'fal'; texto: string };
 
 /**
  * Formulário de familiar, em três situações:
@@ -34,15 +36,16 @@ type Relacao = 'PAI' | 'MAE' | 'FILHO' | 'PARCEIRO';
         </div>
       </div>
     } @else if (pronto()) {
-      <form class="form painel" (ngSubmit)="enviar()" #f="ngForm">
+      <form class="form painel" (ngSubmit)="enviar()">
         @if (modo() === 'adicionar' && referencia(); as r) {
-          <fieldset>
-            <legend>Quem é o novo familiar para <b>{{ r.pessoa.nomeCompleto }}</b>?</legend>
+          <fieldset id="campo-relacao" tabindex="-1" [class.campo-invalido]="falta('relacao')">
+            <legend><span class="obrigatorio">Quem é o novo familiar para <b>{{ r.pessoa.nomeCompleto }}</b>?</span></legend>
             <div class="opcoes">
               @for (o of opcoesRelacao; track o.valor) {
                 <label class="check"><input type="radio" name="relacao" [value]="o.valor" [(ngModel)]="relacao" (ngModelChange)="aoMudarRelacao()" /> {{ o.rotulo }}</label>
               }
             </div>
+            @if (falta('relacao')) { <span class="msg-campo">Escolha se é pai, mãe, filho(a) ou cônjuge/parceiro(a).</span> }
 
             @if (relacao === 'FILHO') {
               <label>Com quem {{ r.pessoa.nomeCompleto }} teve este filho(a)?
@@ -53,43 +56,19 @@ type Relacao = 'PAI' | 'MAE' | 'FILHO' | 'PARCEIRO';
                 </select>
               </label>
               @if (outroGenitor === 'buscar') {
-                <label>Buscar o outro pai/mãe
+                <label id="campo-outro" tabindex="-1" [class.campo-invalido]="falta('outro')"><span class="obrigatorio">Buscar o outro pai/mãe</span>
                   <app-busca-pessoa [(selecionada)]="outroBuscado" [excluir]="[r.pessoa.id]" />
+                  @if (falta('outro')) { <span class="msg-campo">Escolha o outro pai/mãe na busca, ou volte e marque "Não sei / não informado".</span> }
                   <span class="dica">Se a pessoa ainda não está na árvore, cadastre-a antes como parceiro(a) de {{ r.pessoa.nomeCompleto }}.</span>
                 </label>
-                <label>Qual era o relacionamento dos pais?
-                  <select name="tipoUniaoPais" [(ngModel)]="tipoUniaoPais">
-                    @for (t of tiposUniao; track t.valor) { <option [value]="t.valor">{{ t.rotulo }}</option> }
-                  </select>
-                  <span class="dica">Para quem não casou, escolha Namoro ou Relacionamento.</span>
-                </label>
               }
-            }
-
-            @if (relacao === 'PARCEIRO') {
-              <div class="linha">
-                <label>Tipo de relacionamento
-                  <select name="tipoUniao" [(ngModel)]="uniao.tipo">
-                    @for (t of tiposUniao; track t.valor) { <option [value]="t.valor">{{ t.rotulo }}</option> }
-                  </select>
-                </label>
-                <label>Início <input type="date" name="inicio" [(ngModel)]="uniao.dataInicio" /></label>
-                <label>Fim <span class="dica">se terminou</span><input type="date" name="fim" [(ngModel)]="uniao.dataFim" /></label>
-                @if (uniao.dataFim) {
-                  <label>Motivo do fim
-                    <select name="motivoFim" [(ngModel)]="uniao.motivoFim">
-                      <option [ngValue]="null">—</option>
-                      @for (m of motivosFim; track m.valor) { <option [value]="m.valor">{{ m.rotulo }}</option> }
-                    </select>
-                  </label>
-                }
-              </div>
             }
           </fieldset>
         }
 
-        <label><span class="obrigatorio">Nome completo</span>
-          <input name="nomeCompleto" [(ngModel)]="dados.nomeCompleto" required maxlength="200" />
+        <label [class.campo-invalido]="falta('nome')"><span class="obrigatorio">Nome completo</span>
+          <input id="campo-nome" name="nomeCompleto" [(ngModel)]="dados.nomeCompleto" maxlength="200" />
+          @if (falta('nome')) { <span class="msg-campo">Informe o nome completo da pessoa.</span> }
         </label>
         <div class="linha">
           <label>Apelido <input name="apelido" [(ngModel)]="dados.apelido" maxlength="100" /></label>
@@ -100,13 +79,19 @@ type Relacao = 'PAI' | 'MAE' | 'FILHO' | 'PARCEIRO';
           </label>
         </div>
         <div class="linha">
-          <label>Data de nascimento <input type="date" name="nasc" [(ngModel)]="dados.dataNascimento" [max]="hoje" /></label>
+          <label [class.campo-invalido]="falta('nasc')">Data de nascimento
+            <input id="campo-nasc" type="date" name="nasc" [(ngModel)]="dados.dataNascimento" [max]="hoje" />
+            @if (falta('nasc')) { <span class="msg-campo">{{ textoDe('nasc') }}</span> }
+          </label>
           <label>Local de nascimento <input name="localNasc" [(ngModel)]="dados.localNascimento" maxlength="200" placeholder="Cidade - UF" /></label>
         </div>
         <label class="check"><input type="checkbox" name="falecido" [(ngModel)]="dados.falecido" /> Já faleceu</label>
         @if (dados.falecido) {
           <div class="linha">
-            <label>Data de falecimento <input type="date" name="fal" [(ngModel)]="dados.dataFalecimento" [max]="hoje" /></label>
+            <label [class.campo-invalido]="falta('fal')">Data de falecimento
+              <input id="campo-fal" type="date" name="fal" [(ngModel)]="dados.dataFalecimento" [max]="hoje" />
+              @if (falta('fal')) { <span class="msg-campo">{{ textoDe('fal') }}</span> }
+            </label>
             <label>Local de falecimento <input name="localFal" [(ngModel)]="dados.localFalecimento" maxlength="200" /></label>
           </div>
         } @else {
@@ -129,9 +114,19 @@ type Relacao = 'PAI' | 'MAE' | 'FILHO' | 'PARCEIRO';
           </label>
         }
 
+        @if (tentou() && problemas().length) {
+          <div id="aviso-campos" class="erro aviso-campos" role="alert" tabindex="-1">
+            <b>{{ problemas().length === 1 ? 'Falta corrigir uma informação antes de salvar:' : 'Faltam ' + problemas().length + ' informações antes de salvar:' }}</b>
+            <ul>
+              @for (p of problemas(); track p.campo) {
+                <li><button type="button" class="btn-link" (click)="irPara(p.campo)">{{ p.texto }}</button></li>
+              }
+            </ul>
+          </div>
+        }
         @if (erro()) { <p class="erro">{{ erro() }}</p> }
         <div class="acoes">
-          <button class="btn" type="submit" [disabled]="enviando() || f.invalid || (modo() === 'adicionar' && !relacao)">
+          <button class="btn" type="submit" [disabled]="enviando()">
             {{ enviando() ? 'Enviando…' : direto() ? 'Salvar' : 'Enviar para aprovação' }}
           </button>
           <button class="btn secundario" type="button" (click)="voltar()">Cancelar</button>
@@ -144,6 +139,7 @@ type Relacao = 'PAI' | 'MAE' | 'FILHO' | 'PARCEIRO';
   `,
   styles: `
     fieldset { border: 1px solid var(--borda); border-radius: 9px; padding: 12px 14px; display: grid; gap: 12px; }
+    fieldset.campo-invalido { border-color: var(--perigo); box-shadow: 0 0 0 3px #fdecea; }
     legend { padding: 0 6px; }
     .opcoes { display: flex; gap: 18px; flex-wrap: wrap; }
     .dica { font-weight: 400; color: var(--cinza); font-size: .8rem; }
@@ -171,17 +167,13 @@ export class PessoaFormPage {
   protected relacao: Relacao | null = null;
   protected outroGenitor = '';
   protected outroBuscado: PessoaResumo | null = null;
-  protected uniao: { tipo: TipoUniao; dataInicio: string | null; dataFim: string | null; motivoFim: MotivoFimUniao | null } =
-    { tipo: 'CASAMENTO', dataInicio: null, dataFim: null, motivoFim: null };
-  /** Relacionamento dos pais, quando o outro genitor ainda não é parceiro(a) cadastrado(a). */
-  protected tipoUniaoPais: TipoUniao = 'CASAMENTO';
+  /** Já clicou em salvar: a partir daí os campos com problema ficam marcados e o aviso aparece. */
+  protected readonly tentou = signal(false);
   protected pai: PessoaResumo | null = null;
   protected mae: PessoaResumo | null = null;
   protected observacao = '';
 
   protected readonly sexos = SEXOS;
-  protected readonly tiposUniao = TIPOS_UNIAO;
-  protected readonly motivosFim = MOTIVOS_FIM;
   protected readonly hoje = new Date().toISOString().substring(0, 10);
   protected readonly opcoesRelacao: { valor: Relacao; rotulo: string }[] = [
     { valor: 'PAI', rotulo: 'Pai' },
@@ -228,8 +220,56 @@ export class PessoaFormPage {
     this.router.navigate(id ? ['/pessoa', id] : ['/']);
   }
 
+  /** O que impede salvar, na ordem em que aparece na tela. */
+  protected problemas(): Problema[] {
+    const lista: Problema[] = [];
+    const d = this.dados;
+    if (this.modo() === 'adicionar' && this.referencia()) {
+      if (!this.relacao) {
+        lista.push({ campo: 'relacao', texto: `Escolha quem é o novo familiar para ${this.referencia()!.pessoa.nomeCompleto} (pai, mãe, filho(a) ou cônjuge).` });
+      } else if (this.relacao === 'FILHO' && this.outroGenitor === 'buscar' && !this.outroBuscado) {
+        lista.push({ campo: 'outro', texto: 'Escolha o outro pai/mãe na busca, ou marque "Não sei / não informado".' });
+      }
+    }
+    if (!d.nomeCompleto?.trim()) lista.push({ campo: 'nome', texto: 'Informe o nome completo.' });
+    if (d.dataNascimento && d.dataNascimento > this.hoje) {
+      lista.push({ campo: 'nasc', texto: 'A data de nascimento não pode ser depois de hoje.' });
+    }
+    if (d.falecido && d.dataFalecimento) {
+      if (d.dataFalecimento > this.hoje) {
+        lista.push({ campo: 'fal', texto: 'A data de falecimento não pode ser depois de hoje.' });
+      } else if (d.dataNascimento && d.dataFalecimento < d.dataNascimento) {
+        lista.push({ campo: 'fal', texto: 'A data de falecimento não pode ser antes da data de nascimento.' });
+      }
+    }
+    return lista;
+  }
+
+  protected falta(campo: string): boolean {
+    return this.tentou() && this.problemas().some((p) => p.campo === campo);
+  }
+
+  protected textoDe(campo: string): string {
+    return this.problemas().find((p) => p.campo === campo)?.texto ?? '';
+  }
+
+  /** Leva até o campo com problema (pelo aviso ou ao tentar salvar). */
+  protected irPara(campo: string): void {
+    const el = document.getElementById(`campo-${campo}`);
+    if (!el) return;
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    (el.querySelector('input') ?? el).focus({ preventScroll: true });
+  }
+
   protected enviar(): void {
     this.erro.set(null);
+    this.tentou.set(true);
+    const problemas = this.problemas();
+    if (problemas.length) {
+      // Espera o aviso e as marcas aparecerem antes de levar a pessoa até o primeiro problema
+      setTimeout(() => this.irPara(problemas[0].campo));
+      return;
+    }
     const pessoa = this.montarPessoa();
     const ref = this.referencia();
 
@@ -266,27 +306,21 @@ export class PessoaFormPage {
       case 'PAI': return { tipo: 'PAI_DE', pessoaId: referenciaId };
       case 'MAE': return { tipo: 'MAE_DE', pessoaId: referenciaId };
       case 'PARCEIRO':
-        return {
-          tipo: 'PARCEIRO_DE', pessoaId: referenciaId, tipoUniao: this.uniao.tipo,
-          dataInicio: this.uniao.dataInicio || null, dataFim: this.uniao.dataFim || null,
-          motivoFim: this.uniao.dataFim ? this.uniao.motivoFim : null,
-        };
+        // O tipo e as datas do relacionamento não são pedidos: fica "Relacionamento", sem datas
+        return { tipo: 'PARCEIRO_DE', pessoaId: referenciaId, tipoUniao: 'CASAMENTO' };
       case 'FILHO': {
         let outro: number | null = null;
         if (this.outroGenitor === 'buscar') {
-          if (!this.outroBuscado) {
-            this.erro.set('Escolha o outro pai/mãe na busca, ou marque "Não sei".');
-            return null;
-          }
+          if (!this.outroBuscado) return null;
           outro = this.outroBuscado.id;
-          return { tipo: 'FILHO_DE', pessoaId: referenciaId, outroGenitorId: outro, tipoUniao: this.tipoUniaoPais };
+          // Liga os dois pais com um "Relacionamento", se ainda não tiverem um
+          return { tipo: 'FILHO_DE', pessoaId: referenciaId, outroGenitorId: outro, tipoUniao: 'CASAMENTO' };
         } else if (this.outroGenitor) {
           outro = +this.outroGenitor;
         }
         return { tipo: 'FILHO_DE', pessoaId: referenciaId, outroGenitorId: outro };
       }
       default:
-        this.erro.set('Escolha o parentesco.');
         return null;
     }
   }
@@ -327,6 +361,7 @@ export class PessoaFormPage {
   private iniciar(modo: Modo, id: string | undefined): void {
     this.pronto.set(false);
     this.enviado.set(null);
+    this.tentou.set(false);
     this.dados = PessoaFormPage.vazio();
     this.pai = this.mae = this.outroBuscado = null;
     this.observacao = '';
