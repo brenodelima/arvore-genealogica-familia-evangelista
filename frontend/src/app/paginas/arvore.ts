@@ -5,7 +5,7 @@ import { CartaoPessoaComponent } from '../componentes/cartao-pessoa';
 import { ApiService } from '../core/api.service';
 import { AncestralNo, Arvore, PessoaResumo, UniaoNo } from '../core/models';
 import { SessaoService } from '../core/sessao.service';
-import { mensagemDeErro, nomeCurto, periodo, rotuloMotivoFim, rotuloUniao } from '../core/util';
+import { mensagemDeErro, nomeCurto, rotuloUniao } from '../core/util';
 
 /** Quantas gerações acima buscar só para montar a linhagem (o caminho até o topo). */
 const GERACOES_LINHAGEM = 8;
@@ -108,8 +108,6 @@ interface RelacionamentoVisao {
                     <span class="tipo">
                       <span class="coracao">♥</span>
                       {{ r.parceiro ? rotuloUniao(r.uniao.tipo) : 'Filhos' }}
-                      @if (periodo(r.uniao.dataInicio, r.uniao.dataFim); as per) { · {{ per }} }
-                      @if (r.uniao.motivoFim) { ({{ rotuloMotivoFim(r.uniao.motivoFim) }}) }
                     </span>
                     @if (r.parceiro) {
                       <app-cartao-pessoa [pessoa]="r.parceiro.pessoa" [pequeno]="true" [style.view-transition-name]="r.parceiro.vt" (selecionar)="irPara($event)" />
@@ -272,8 +270,6 @@ export class ArvorePage {
     const quem = filhos.length > 1 ? 'Filhos' : filhos[0]?.pessoa.sexo === 'FEMININO' ? 'Filha' : 'Filho';
     return quem + ' deste relacionamento';
   }
-  protected readonly rotuloMotivoFim = rotuloMotivoFim;
-  protected readonly periodo = periodo;
   protected readonly nomeCurto = nomeCurto;
 
   /** O que aparece na tela, com um nome de transição único por pessoa. */

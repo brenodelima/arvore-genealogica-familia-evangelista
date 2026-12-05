@@ -3,7 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { ApiService } from '../core/api.service';
 import { Uniao, UniaoDados } from '../core/models';
-import { MOTIVOS_FIM, TIPOS_UNIAO, mensagemDeErro, textoOuNulo } from '../core/util';
+import { mensagemDeErro, textoOuNulo } from '../core/util';
 
 /** Edição de um relacionamento (administrador). */
 @Component({
@@ -13,21 +13,6 @@ import { MOTIVOS_FIM, TIPOS_UNIAO, mensagemDeErro, textoOuNulo } from '../core/u
     @if (uniao(); as u) {
       <h1>Relacionamento: {{ u.pessoaA.nomeCompleto }} ♥ {{ u.pessoaB.nomeCompleto }}</h1>
       <form class="form painel" (ngSubmit)="salvar(u)">
-        <div class="linha">
-          <label>Tipo
-            <select name="tipo" [(ngModel)]="dados.tipo">
-              @for (t of tipos; track t.valor) { <option [value]="t.valor">{{ t.rotulo }}</option> }
-            </select>
-          </label>
-          <label>Início <input type="date" name="inicio" [(ngModel)]="dados.dataInicio" /></label>
-          <label>Fim <input type="date" name="fim" [(ngModel)]="dados.dataFim" /></label>
-          <label>Motivo do fim
-            <select name="motivo" [(ngModel)]="dados.motivoFim">
-              <option [ngValue]="null">—</option>
-              @for (m of motivos; track m.valor) { <option [value]="m.valor">{{ m.rotulo }}</option> }
-            </select>
-          </label>
-        </div>
         <label>Observação <textarea name="obs" [(ngModel)]="dados.observacao" maxlength="1000"></textarea></label>
         @if (erro()) { <p class="erro">{{ erro() }}</p> }
         <div class="acoes">
@@ -48,8 +33,6 @@ export class UniaoFormPage {
   protected readonly uniao = signal<Uniao | null>(null);
   protected readonly erro = signal<string | null>(null);
   protected dados!: UniaoDados;
-  protected readonly tipos = TIPOS_UNIAO;
-  protected readonly motivos = MOTIVOS_FIM;
 
   constructor() {
     effect(() => {
@@ -71,13 +54,7 @@ export class UniaoFormPage {
 
   protected salvar(u: Uniao): void {
     const d = this.dados;
-    const corpo: UniaoDados = {
-      ...d,
-      dataInicio: d.dataInicio || null,
-      dataFim: d.dataFim || null,
-      motivoFim: d.motivoFim || null,
-      observacao: textoOuNulo(d.observacao),
-    };
+    const corpo: UniaoDados = { ...d, observacao: textoOuNulo(d.observacao) };
     this.api.atualizarUniao(u.id, corpo).subscribe({
       next: () => this.router.navigate(['/pessoa', u.pessoaA.id]),
       error: (e) => this.erro.set(mensagemDeErro(e)),

@@ -6,9 +6,9 @@ import { CartaoPessoaComponent } from '../componentes/cartao-pessoa';
 import { ApiService } from '../core/api.service';
 import { PessoaDetalhe, PessoaResumo, Solicitacao, TipoUniao, UniaoNo } from '../core/models';
 import { SessaoService } from '../core/sessao.service';
-import { TIPOS_UNIAO, mensagemDeErro, rotuloUniao, textoOuNulo } from '../core/util';
+import { mensagemDeErro, textoOuNulo } from '../core/util';
 
-type Operacao = 'TROCAR_PAI' | 'TROCAR_MAE' | 'REMOVER_FILHO' | 'REMOVER_RELACIONAMENTO' | 'MUDAR_TIPO_RELACIONAMENTO';
+type Operacao = 'TROCAR_PAI' | 'TROCAR_MAE' | 'REMOVER_FILHO' | 'REMOVER_RELACIONAMENTO';
 
 interface Correcao {
   operacao: Operacao;
@@ -87,10 +87,6 @@ interface Correcao {
                 <app-cartao-pessoa [pessoa]="u.parceiro" [pequeno]="true" (selecionar)="abrir($event)" />
                 @if (u.uniaoId) {
                   <div class="acoes">
-                    <select [ngModel]="u.tipo" (ngModelChange)="mudarTipo(u, $event)" [disabled]="enviando()" aria-label="Tipo do relacionamento">
-                      @for (t of tipos; track t.valor) { <option [value]="t.valor">{{ t.rotulo }}</option> }
-                      @if (u.tipo && !tipoOferecido(u.tipo)) { <option [value]="u.tipo">{{ rotuloUniao(u.tipo) }}</option> }
-                    </select>
                     <button class="btn perigo pequeno" [disabled]="enviando()" (click)="removerRelacionamento(u, d)">Remover relacionamento</button>
                   </div>
                 } @else {
@@ -168,8 +164,6 @@ export class CorrigirVinculosPage {
   protected readonly trocando = signal<Operacao | null>(null);
   protected readonly escolhido = signal<PessoaResumo | null>(null);
   protected motivo = '';
-  protected readonly tipos = TIPOS_UNIAO;
-  protected readonly rotuloUniao = rotuloUniao;
 
   constructor() {
     effect(() => {
@@ -214,19 +208,10 @@ export class CorrigirVinculosPage {
     this.enviar({ operacao: 'REMOVER_FILHO', pessoaId: filho.id, outroId: d.pessoa.id });
   }
 
-  protected mudarTipo(u: UniaoNo, tipo: TipoUniao): void {
-    if (!u.uniaoId || tipo === u.tipo) return;
-    this.enviar({ operacao: 'MUDAR_TIPO_RELACIONAMENTO', uniaoId: u.uniaoId, tipoUniao: tipo });
-  }
-
   protected removerRelacionamento(u: UniaoNo, d: PessoaDetalhe): void {
     if (!u.uniaoId) return;
     if (!confirm(`Remover o relacionamento entre ${d.pessoa.nomeCompleto} e ${u.parceiro?.nomeCompleto}?\nOs filhos continuam ligados ao pai e à mãe.`)) return;
     this.enviar({ operacao: 'REMOVER_RELACIONAMENTO', uniaoId: u.uniaoId });
-  }
-
-  protected tipoOferecido(tipo: TipoUniao): boolean {
-    return this.tipos.some((t) => t.valor === tipo);
   }
 
   protected primeiroNome(nome: string): string {

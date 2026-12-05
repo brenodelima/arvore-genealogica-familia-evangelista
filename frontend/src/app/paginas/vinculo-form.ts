@@ -3,9 +3,9 @@ import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { BuscaPessoaComponent } from '../componentes/busca-pessoa';
 import { ApiService } from '../core/api.service';
-import { MotivoFimUniao, Pessoa, PessoaResumo, RelacaoDados, TipoRelacao, TipoUniao } from '../core/models';
+import { Pessoa, PessoaResumo, RelacaoDados, TipoRelacao } from '../core/models';
 import { SessaoService } from '../core/sessao.service';
-import { MOTIVOS_FIM, TIPOS_UNIAO, mensagemDeErro, textoOuNulo } from '../core/util';
+import { mensagemDeErro, textoOuNulo } from '../core/util';
 
 /** Liga duas pessoas que já estão na árvore: pai/mãe/filho(a) ou um relacionamento. */
 @Component({
@@ -41,34 +41,9 @@ import { MOTIVOS_FIM, TIPOS_UNIAO, mensagemDeErro, textoOuNulo } from '../core/u
             <label>E o outro pai/mãe? <span class="dica">Opcional</span>
               <app-busca-pessoa [(selecionada)]="outroGenitor" [excluir]="[p.id]" />
             </label>
-            @if (outroGenitor()) {
-              <label>Qual era o relacionamento dos pais?
-                <select name="tipoUniaoPais" [(ngModel)]="tipoUniaoPais">
-                  @for (t of tiposUniao; track t.valor) { <option [value]="t.valor">{{ t.rotulo }}</option> }
-                </select>
-                <span class="dica">Usado só se os dois ainda não tiverem um relacionamento cadastrado.</span>
-              </label>
-            }
           }
 
           @if (tipo === 'PARCEIRO_DE') {
-            <div class="linha">
-              <label>Tipo de relacionamento
-                <select name="tipoUniao" [(ngModel)]="uniao.tipo">
-                  @for (t of tiposUniao; track t.valor) { <option [value]="t.valor">{{ t.rotulo }}</option> }
-                </select>
-              </label>
-              <label>Início <input type="date" name="inicio" [(ngModel)]="uniao.dataInicio" /></label>
-              <label>Fim <input type="date" name="fim" [(ngModel)]="uniao.dataFim" /></label>
-              @if (uniao.dataFim) {
-                <label>Motivo do fim
-                  <select name="motivo" [(ngModel)]="uniao.motivoFim">
-                    <option [ngValue]="null">—</option>
-                    @for (m of motivosFim; track m.valor) { <option [value]="m.valor">{{ m.rotulo }}</option> }
-                  </select>
-                </label>
-              }
-            </div>
             <p class="dica">Vale para casamentos e também para relacionamentos passageiros — principalmente os que geraram filhos.</p>
           }
 
@@ -111,12 +86,7 @@ export class VinculoFormPage {
   protected tipo: TipoRelacao = 'PARCEIRO_DE';
   protected readonly alvo = signal<PessoaResumo | null>(null);
   protected readonly outroGenitor = signal<PessoaResumo | null>(null);
-  protected uniao: { tipo: TipoUniao; dataInicio: string | null; dataFim: string | null; motivoFim: MotivoFimUniao | null } =
-    { tipo: 'CASAMENTO', dataInicio: null, dataFim: null, motivoFim: null };
   protected observacao = '';
-  protected readonly tiposUniao = TIPOS_UNIAO;
-  protected readonly motivosFim = MOTIVOS_FIM;
-  protected tipoUniaoPais: TipoUniao = 'CASAMENTO';
 
   constructor() {
     effect(() => {
@@ -131,14 +101,9 @@ export class VinculoFormPage {
     const relacao: RelacaoDados = { tipo: this.tipo, pessoaId: alvo.id };
     if (this.tipo === 'FILHO_DE') {
       relacao.outroGenitorId = this.outroGenitor()?.id ?? null;
-      if (relacao.outroGenitorId) relacao.tipoUniao = this.tipoUniaoPais;
+      if (relacao.outroGenitorId) relacao.tipoUniao = 'CASAMENTO';
     }
-    if (this.tipo === 'PARCEIRO_DE') {
-      relacao.tipoUniao = this.uniao.tipo;
-      relacao.dataInicio = this.uniao.dataInicio || null;
-      relacao.dataFim = this.uniao.dataFim || null;
-      relacao.motivoFim = this.uniao.dataFim ? this.uniao.motivoFim : null;
-    }
+    if (this.tipo === 'PARCEIRO_DE') relacao.tipoUniao = 'CASAMENTO';
     this.erro.set(null);
     this.enviando.set(true);
     this.api.solicitar('NOVO_VINCULO', { pessoaId: p.id, relacao }, textoOuNulo(this.observacao)).subscribe({

@@ -10,7 +10,7 @@ import { ApiService } from '../core/api.service';
 import { PessoaDetalhe, PessoaResumo, UniaoNo, Video } from '../core/models';
 import { AuthService } from '../core/auth.service';
 import { SessaoService } from '../core/sessao.service';
-import { anos, idade, iniciais, mensagemDeErro, periodo, rotuloMotivoFim, rotuloSexo, rotuloUniao, textoIdade } from '../core/util';
+import { anos, idade, iniciais, mensagemDeErro, rotuloSexo, rotuloUniao, textoIdade } from '../core/util';
 
 /** Tudo sobre um familiar: fotos, dados, pais, relacionamentos com os filhos de cada um e irmãos. */
 @Component({
@@ -175,8 +175,6 @@ import { anos, idade, iniciais, mensagemDeErro, periodo, rotuloMotivoFim, rotulo
               }
               <span class="rotulo">
                 <b>{{ u.parceiro ? rotuloUniao(u.tipo) : 'Filhos' }}</b>
-                @if (periodo(u.dataInicio, u.dataFim)) { · {{ periodo(u.dataInicio, u.dataFim) }} }
-                @if (u.motivoFim) { ({{ rotuloMotivoFim(u.motivoFim) }}) }
                 @if (u.observacao) { <br /><small>{{ u.observacao }}</small> }
               </span>
               <span class="acoes direita">
@@ -320,9 +318,7 @@ export class PessoaDetalhePage implements OnDestroy {
   protected readonly anos = anos;
   protected readonly idade = idade;
   protected readonly textoIdade = textoIdade;
-  protected readonly periodo = periodo;
   protected readonly rotuloUniao = rotuloUniao;
-  protected readonly rotuloMotivoFim = rotuloMotivoFim;
   protected readonly rotuloSexo = rotuloSexo;
   protected readonly pessoaId = computed(() => +this.id());
 

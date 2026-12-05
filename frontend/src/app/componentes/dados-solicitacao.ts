@@ -1,6 +1,6 @@
 import { Component, computed, input } from '@angular/core';
 import { Pessoa, PessoaDados, Solicitacao } from '../core/models';
-import { MOTIVOS_FIM, SEXOS, rotuloUniao } from '../core/util';
+import { SEXOS } from '../core/util';
 
 interface Linha {
   campo: string;
@@ -81,11 +81,6 @@ export class DadosSolicitacaoComponent {
   protected readonly relacao = computed(() => {
     const r = this.solicitacao().dados?.relacao;
     if (!r || r.tipo !== 'PARCEIRO_DE') return null;
-    const tipo = r.tipoUniao ? rotuloUniao(r.tipoUniao) : 'Relacionamento';
-    const fim = MOTIVOS_FIM.find((m) => m.valor === r.motivoFim)?.rotulo;
-    const datas = [r.dataInicio && `início ${formatar('dataNascimento', r.dataInicio)}`, r.dataFim && `fim ${formatar('dataNascimento', r.dataFim)}`]
-      .filter(Boolean)
-      .join(', ');
-    return `${tipo}${datas ? ' — ' + datas : ''}${fim ? ` (${fim})` : ''}`;
+    return 'Relacionamento';
   });
 }

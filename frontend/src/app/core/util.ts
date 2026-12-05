@@ -1,30 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { MotivoFimUniao, PessoaResumo, Sexo, StatusSolicitacao, TipoRelacao, TipoSolicitacao, TipoUniao } from './models';
-
-/**
- * Tipos oferecidos nos formulários. "Relacionamento" é o genérico (o antigo "Casamento"; o OUTRO foi unido a ele).
- */
-export const TIPOS_UNIAO: { valor: TipoUniao; rotulo: string }[] = [
-  { valor: 'CASAMENTO', rotulo: 'Relacionamento' },
-  { valor: 'UNIAO_ESTAVEL', rotulo: 'União estável' },
-  { valor: 'NAMORO', rotulo: 'Namoro' },
-];
-
-/** Rótulos de todos os tipos, inclusive os que não são mais oferecidos (registros antigos). */
-const ROTULOS_UNIAO: Record<TipoUniao, string> = {
-  CASAMENTO: 'Relacionamento',
-  UNIAO_ESTAVEL: 'União estável',
-  NAMORO: 'Namoro',
-  RELACIONAMENTO_EVENTUAL: 'Relacionamento eventual',
-  OUTRO: 'Relacionamento',
-};
-
-export const MOTIVOS_FIM: { valor: MotivoFimUniao; rotulo: string }[] = [
-  { valor: 'DIVORCIO', rotulo: 'Divórcio' },
-  { valor: 'SEPARACAO', rotulo: 'Separação' },
-  { valor: 'VIUVEZ', rotulo: 'Viuvez' },
-  { valor: 'OUTRO', rotulo: 'Outro' },
-];
+import { PessoaResumo, Sexo, StatusSolicitacao, TipoRelacao, TipoSolicitacao, TipoUniao } from './models';
 
 export const SEXOS: { valor: Sexo; rotulo: string }[] = [
   { valor: 'MASCULINO', rotulo: 'Masculino' },
@@ -33,12 +8,8 @@ export const SEXOS: { valor: Sexo; rotulo: string }[] = [
 ];
 
 export function rotuloUniao(tipo: TipoUniao | null): string {
-  if (!tipo) return 'Relacionamento não cadastrado';
-  return ROTULOS_UNIAO[tipo] ?? tipo;
-}
-
-export function rotuloMotivoFim(motivo: MotivoFimUniao | null): string {
-  return motivo ? (MOTIVOS_FIM.find((m) => m.valor === motivo)?.rotulo ?? motivo) : '';
+  // Todo relacionamento aparece só como "Relacionamento", qualquer que seja o tipo gravado.
+  return tipo ? 'Relacionamento' : 'Relacionamento não cadastrado';
 }
 
 export function rotuloSexo(sexo: Sexo): string {
@@ -108,15 +79,6 @@ export function textoIdade(p: ComDatas, hoje: Date = new Date()): string {
   const quanto = i === 0 ? 'menos de 1 ano' : i === 1 ? '1 ano' : `${i} anos`;
   if (!(p.falecido || p.dataFalecimento)) return quanto;
   return i === 0 ? 'faleceu com menos de 1 ano' : `faleceu aos ${quanto}`;
-}
-
-export function periodo(inicio: string | null, fim: string | null): string {
-  const i = inicio?.substring(0, 4);
-  const f = fim?.substring(0, 4);
-  if (i && f) return `${i} – ${f}`;
-  if (i) return `desde ${i}`;
-  if (f) return `até ${f}`;
-  return '';
 }
 
 export function iniciais(p: PessoaResumo | null): string {
