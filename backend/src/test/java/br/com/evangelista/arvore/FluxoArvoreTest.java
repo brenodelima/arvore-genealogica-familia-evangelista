@@ -399,10 +399,19 @@ class FluxoArvoreTest {
     @TestSecurity(user = "admin", roles = "admin")
     void buscaIgnoraAcentosEPessoaTemVariosApelidos() {
         Map<String, Object> ze = pessoa("Zé de Nélson", "MASCULINO", "1950-03-03");
-        ze.put("apelido", " Zezinho ,  Seu  Zé, zezinho,, ");
+        // O mesmo apelido duas vezes é recusado, mesmo com acento ou maiúsculas diferentes
+        for (String repetidos : new String[] { "Zezinho, zezinho", "Seu Zé, SEU ZE", "Tião, Zé,  ze " }) {
+            ze.put("apelido", repetidos);
+            given().contentType(ContentType.JSON)
+                    .body(Map.of("tipo", "NOVA_PESSOA", "dados", Map.of("pessoa", ze)))
+                    .when().post("/api/solicitacoes").then().statusCode(400)
+                    .body("mensagem", containsString("foi informado mais de uma vez"));
+        }
+
+        ze.put("apelido", " Zezinho ,  Seu  Zé,, ");
         long id = novaPessoa(ze, null);
 
-        // Repetidos (sem diferença de maiúsculas), vazios e espaços sobrando saem
+        // Vazios e espaços sobrando saem
         given().when().get("/api/pessoas/" + id).then().statusCode(200)
                 .body("pessoa.apelido", equalTo("Zezinho, Seu Zé"));
 

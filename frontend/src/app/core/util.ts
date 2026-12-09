@@ -119,6 +119,26 @@ export function listaApelidos(apelido: string | null | undefined): string[] {
   return (apelido ?? '').split(',').map((a) => a.trim()).filter(Boolean);
 }
 
+/** Para comparar apelidos: "  ZÉ  " e "ze" são o mesmo apelido. */
+function chaveApelido(apelido: string): string {
+  return apelido.normalize('NFD').replace(/\p{M}/gu, '').replace(/\s+/g, ' ').trim().toLowerCase();
+}
+
+/**
+ * Apelidos que aparecem mais de uma vez na lista (sem diferença de acento nem de maiúsculas),
+ * do jeito em que foram escritos na repetição: ["Zé", "Seu Zé", "ze"] → ["ze"].
+ */
+export function apelidosRepetidos(lista: string[]): string[] {
+  const vistos = new Set<string>();
+  const repetidos: string[] = [];
+  for (const a of lista) {
+    const chave = chaveApelido(a);
+    if (vistos.has(chave)) repetidos.push(a);
+    else vistos.add(chave);
+  }
+  return repetidos;
+}
+
 /** O primeiro apelido, usado nos espaços pequenos (cartões, caminho da árvore). Vazio se não tiver. */
 export function primeiroApelido(apelido: string | null | undefined): string {
   return listaApelidos(apelido)[0] ?? '';

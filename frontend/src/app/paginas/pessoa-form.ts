@@ -6,13 +6,13 @@ import { BuscaPessoaComponent } from '../componentes/busca-pessoa';
 import { ApiService } from '../core/api.service';
 import { PessoaDados, PessoaDetalhe, PessoaResumo, RelacaoDados, Sexo } from '../core/models';
 import { SessaoService } from '../core/sessao.service';
-import { SEXOS, listaApelidos, mensagemDeErro, textoOuNulo } from '../core/util';
+import { SEXOS, apelidosRepetidos, listaApelidos, mensagemDeErro, textoOuNulo } from '../core/util';
 
 type Modo = 'adicionar' | 'editar' | 'nova';
 /** Relação do NOVO familiar com a pessoa de referência. */
 type Relacao = 'PAI' | 'MAE' | 'FILHO' | 'PARCEIRO';
 /** Algo que impede salvar: o campo (para marcar e levar até ele) e o aviso para a pessoa. */
-type Problema = { campo: 'relacao' | 'outro' | 'nome' | 'nasc' | 'fal'; texto: string };
+type Problema = { campo: 'relacao' | 'outro' | 'nome' | 'apelido' | 'nasc' | 'fal'; texto: string };
 
 /**
  * Formulário de familiar, em três situações:
@@ -71,7 +71,7 @@ type Problema = { campo: 'relacao' | 'outro' | 'nome' | 'nasc' | 'fal'; texto: s
           @if (falta('nome')) { <span class="msg-campo">Informe o nome completo da pessoa.</span> }
         </label>
         <div class="linha">
-          <div class="apelidos">
+          <div class="apelidos" [class.campo-invalido]="avisoApelido() || falta('apelido')">
             <label for="campo-apelido">Apelidos <span class="dica">Pode ter mais de um; o primeiro aparece nos cartões da árvore.</span></label>
             @if (apelidos().length) {
               <div class="chips-apelido">
@@ -83,10 +83,12 @@ type Problema = { campo: 'relacao' | 'outro' | 'nome' | 'nasc' | 'fal'; texto: s
               </div>
             }
             <div class="novo-apelido">
-              <input id="campo-apelido" name="novoApelido" [(ngModel)]="novoApelido" maxlength="60" placeholder="Ex.: Zezinho"
+              <input id="campo-apelido" name="novoApelido" [ngModel]="novoApelido" (ngModelChange)="novoApelido = $event; avisoApelido.set(null)"
+                maxlength="60" placeholder="Ex.: Zezinho"
                 (keydown.enter)="$event.preventDefault(); adicionarApelido()" />
               <button type="button" class="btn secundario pequeno" (click)="adicionarApelido()" [disabled]="!novoApelido.trim()">Adicionar</button>
             </div>
+            @if (avisoApelido() ?? (falta('apelido') ? textoDe('apelido') : null); as aviso) { <span class="msg-campo" role="alert">{{ aviso }}</span> }
           </div>
           <label>Sexo
             <select name="sexo" [(ngModel)]="dados.sexo" [disabled]="sexoTravado()">
@@ -199,6 +201,8 @@ export class PessoaFormPage {
   protected observacao = '';
   /** O que está sendo digitado no campo de apelido, antes de clicar em Adicionar. */
   protected novoApelido = '';
+  /** Aviso ao tentar adicionar um apelido que a pessoa já tem. */
+  protected readonly avisoApelido = signal<string | null>(null);
 
   protected readonly sexos = SEXOS;
   protected readonly hoje = new Date().toISOString().substring(0, 10);
@@ -259,6 +263,8 @@ export class PessoaFormPage {
       }
     }
     if (!d.nomeCompleto?.trim()) lista.push({ campo: 'nome', texto: 'Informe o nome completo.' });
+    const repetidos = apelidosRepetidos([...listaApelidos(d.apelido), ...listaApelidos(this.novoApelido)]);
+    if (repetidos.length) lista.push({ campo: 'apelido', texto: textoRepetidos(repetidos) });
     if (d.dataNascimento && d.dataNascimento > this.hoje) {
       lista.push({ campo: 'nasc', texto: 'A data de nascimento não pode ser depois de hoje.' });
     }
@@ -356,20 +362,27 @@ export class PessoaFormPage {
     return listaApelidos(this.dados.apelido);
   }
 
-  /** Junta o que foi digitado à lista (aceita vários de uma vez, separados por vírgula). */
+  /**
+   * Junta o que foi digitado à lista (aceita vários de uma vez, separados por vírgula).
+   * Se algum já estiver na lista (ou vier repetido no que foi digitado), não adiciona nada e avisa qual é.
+   */
   protected adicionarApelido(): void {
     const novos = listaApelidos(this.novoApelido);
     if (!novos.length) return;
-    const lista = this.apelidos();
-    for (const a of novos) {
-      if (!lista.some((x) => x.toLowerCase() === a.toLowerCase())) lista.push(a);
+    const lista = [...this.apelidos(), ...novos];
+    const repetidos = apelidosRepetidos(lista);
+    if (repetidos.length) {
+      this.avisoApelido.set(textoRepetidos(repetidos));
+      return;
     }
     this.dados.apelido = lista.join(', ');
     this.novoApelido = '';
+    this.avisoApelido.set(null);
   }
 
   protected removerApelido(apelido: string): void {
     this.dados.apelido = textoOuNulo(this.apelidos().filter((a) => a !== apelido).join(', '));
+    this.avisoApelido.set(null);
   }
 
   private montarPessoa(): PessoaDados {
@@ -413,6 +426,7 @@ export class PessoaFormPage {
     this.pai = this.mae = this.outroBuscado = null;
     this.observacao = '';
     this.novoApelido = '';
+    this.avisoApelido.set(null);
     if (!id || modo === 'nova') {
       this.referencia.set(null);
       this.pronto.set(true);
@@ -449,4 +463,11 @@ export class PessoaFormPage {
       falecido: false, dataFalecimento: null, localFalecimento: null, telefone: null, biografia: null, paiId: null, maeId: null,
     };
   }
+}
+
+/** "O apelido "Zé" já está na lista." / "Os apelidos "Zé" e "Tião" já estão na lista." */
+function textoRepetidos(repetidos: string[]): string {
+  const nomes = repetidos.map((a) => `"${a}"`);
+  if (nomes.length === 1) return `O apelido ${nomes[0]} já está na lista.`;
+  return `Os apelidos ${nomes.slice(0, -1).join(', ')} e ${nomes[nomes.length - 1]} já estão na lista.`;
 }

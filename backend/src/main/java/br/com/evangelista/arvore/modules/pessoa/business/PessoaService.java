@@ -257,7 +257,8 @@ public class PessoaService {
 
     /**
      * A pessoa pode ter vários apelidos, guardados separados por vírgula.
-     * " Zé ,Zezinho, zé " → "Zé, Zezinho": sem espaços sobrando, sem vazios e sem repetidos (fica o primeiro escrito).
+     * " Zezinho ,, Seu  Zé " → "Zezinho, Seu Zé": sem espaços sobrando e sem vazios.
+     * O mesmo apelido duas vezes (sem diferença de acento nem de maiúsculas: "Zé" e "ze") é recusado.
      */
     static String apelidos(String texto) {
         if (texto == null) {
@@ -266,8 +267,12 @@ public class PessoaService {
         java.util.Map<String, String> unicos = new java.util.LinkedHashMap<>();
         for (String parte : texto.split(",")) {
             String apelido = parte.trim().replaceAll("\\s+", " ");
-            if (!apelido.isEmpty()) {
-                unicos.putIfAbsent(apelido.toLowerCase(), apelido);
+            if (apelido.isEmpty()) {
+                continue;
+            }
+            String repetido = unicos.putIfAbsent(Pessoa.semAcento(apelido), apelido);
+            if (repetido != null) {
+                throw new NegocioException("O apelido \"" + apelido + "\" foi informado mais de uma vez.");
             }
         }
         return unicos.isEmpty() ? null : String.join(", ", unicos.values());
