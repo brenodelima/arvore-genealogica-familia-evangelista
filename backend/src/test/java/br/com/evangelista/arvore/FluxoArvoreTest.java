@@ -394,6 +394,25 @@ class FluxoArvoreTest {
         given().when().get("/api/pessoas/" + pedro).then().body("pai.nomeCompleto", equalTo("João Evangelista"));
     }
 
+    @Test
+    @Order(16)
+    @TestSecurity(user = "admin", roles = "admin")
+    void buscaIgnoraAcentosEPessoaTemVariosApelidos() {
+        Map<String, Object> ze = pessoa("Zé de Nélson", "MASCULINO", "1950-03-03");
+        ze.put("apelido", " Zezinho ,  Seu  Zé, zezinho,, ");
+        long id = novaPessoa(ze, null);
+
+        // Repetidos (sem diferença de maiúsculas), vazios e espaços sobrando saem
+        given().when().get("/api/pessoas/" + id).then().statusCode(200)
+                .body("pessoa.apelido", equalTo("Zezinho, Seu Zé"));
+
+        // Sem acento acha com acento, com acento acha sem acento, e acha também por qualquer apelido
+        for (String termo : new String[] { "Ze de nelson", "ZÉ DE NÉLSON", "nélson", "seu ze", "zezinho" }) {
+            given().queryParam("busca", termo).when().get("/api/pessoas").then().statusCode(200)
+                    .body("id", hasItem((int) id));
+        }
+    }
+
     private static io.restassured.response.ValidatableResponse corrigir(Map<String, Object> dados) {
         return solicitar("CORRECAO_VINCULO", dados);
     }

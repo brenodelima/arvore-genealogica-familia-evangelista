@@ -10,7 +10,7 @@ import { ApiService } from '../core/api.service';
 import { PessoaDetalhe, PessoaResumo, UniaoNo, Video } from '../core/models';
 import { AuthService } from '../core/auth.service';
 import { SessaoService } from '../core/sessao.service';
-import { anos, idade, iniciais, mensagemDeErro, rotuloSexo, rotuloUniao, textoIdade } from '../core/util';
+import { anos, idade, iniciais, listaApelidos, mensagemDeErro, rotuloSexo, rotuloUniao, textoIdade } from '../core/util';
 
 /** Tudo sobre um familiar: fotos, dados, pais, relacionamentos com os filhos de cada um e irmãos. */
 @Component({
@@ -24,7 +24,7 @@ import { anos, idade, iniciais, mensagemDeErro, rotuloSexo, rotuloUniao, textoId
       @let p = d.pessoa;
       <div class="cabecalho">
         <div>
-          <h1>{{ p.nomeCompleto }} @if (p.apelido) { <small>"{{ p.apelido }}"</small> }</h1>
+          <h1>{{ p.nomeCompleto }} @if (p.apelido) { <small>"{{ apelidosEntreAspas(p.apelido) }}"</small> }</h1>
           <span class="anos">{{ anos(p) }}@if (textoIdade(p); as i) { · {{ i }} }</span>
         </div>
         <div class="acoes">
@@ -319,6 +319,10 @@ export class PessoaDetalhePage implements OnDestroy {
   protected readonly idade = idade;
   protected readonly textoIdade = textoIdade;
   protected readonly rotuloUniao = rotuloUniao;
+  /** "Zé, Zezinho" → Zé", "Zezinho (as aspas de fora ficam no template). */
+  protected apelidosEntreAspas(apelido: string): string {
+    return listaApelidos(apelido).join('", "');
+  }
   protected readonly rotuloSexo = rotuloSexo;
   protected readonly pessoaId = computed(() => +this.id());
 

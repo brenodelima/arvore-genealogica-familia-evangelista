@@ -12,7 +12,7 @@ public record PessoaDados(
         @NotBlank(message = "Informe o nome completo do familiar.")
         @Size(max = 200, message = "O nome pode ter no máximo 200 caracteres.")
         String nomeCompleto,
-        @Size(max = 100, message = "O apelido pode ter no máximo 100 caracteres.")
+        @Size(max = 300, message = "Os apelidos podem ter no máximo 300 caracteres no total.")
         String apelido,
         Sexo sexo,
         LocalDate dataNascimento,

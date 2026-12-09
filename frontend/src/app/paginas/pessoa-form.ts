@@ -6,7 +6,7 @@ import { BuscaPessoaComponent } from '../componentes/busca-pessoa';
 import { ApiService } from '../core/api.service';
 import { PessoaDados, PessoaDetalhe, PessoaResumo, RelacaoDados, Sexo } from '../core/models';
 import { SessaoService } from '../core/sessao.service';
-import { SEXOS, mensagemDeErro, textoOuNulo } from '../core/util';
+import { SEXOS, listaApelidos, mensagemDeErro, textoOuNulo } from '../core/util';
 
 type Modo = 'adicionar' | 'editar' | 'nova';
 /** Relação do NOVO familiar com a pessoa de referência. */
@@ -71,7 +71,23 @@ type Problema = { campo: 'relacao' | 'outro' | 'nome' | 'nasc' | 'fal'; texto: s
           @if (falta('nome')) { <span class="msg-campo">Informe o nome completo da pessoa.</span> }
         </label>
         <div class="linha">
-          <label>Apelido <input name="apelido" [(ngModel)]="dados.apelido" maxlength="100" /></label>
+          <div class="apelidos">
+            <label for="campo-apelido">Apelidos <span class="dica">Pode ter mais de um; o primeiro aparece nos cartões da árvore.</span></label>
+            @if (apelidos().length) {
+              <div class="chips-apelido">
+                @for (a of apelidos(); track a) {
+                  <span class="chip-apelido">{{ a }}
+                    <button type="button" (click)="removerApelido(a)" [attr.aria-label]="'Tirar o apelido ' + a" title="Tirar">×</button>
+                  </span>
+                }
+              </div>
+            }
+            <div class="novo-apelido">
+              <input id="campo-apelido" name="novoApelido" [(ngModel)]="novoApelido" maxlength="60" placeholder="Ex.: Zezinho"
+                (keydown.enter)="$event.preventDefault(); adicionarApelido()" />
+              <button type="button" class="btn secundario pequeno" (click)="adicionarApelido()" [disabled]="!novoApelido.trim()">Adicionar</button>
+            </div>
+          </div>
           <label>Sexo
             <select name="sexo" [(ngModel)]="dados.sexo" [disabled]="sexoTravado()">
               @for (s of sexos; track s.valor) { <option [value]="s.valor">{{ s.rotulo }}</option> }
@@ -143,6 +159,15 @@ type Problema = { campo: 'relacao' | 'outro' | 'nome' | 'nasc' | 'fal'; texto: s
     legend { padding: 0 6px; }
     .opcoes { display: flex; gap: 18px; flex-wrap: wrap; }
     .dica { font-weight: 400; color: var(--cinza); font-size: .8rem; }
+    .apelidos { display: flex; flex-direction: column; gap: 6px; }
+    .chips-apelido { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip-apelido { display: inline-flex; align-items: center; gap: 4px; padding: 3px 4px 3px 11px; border-radius: 999px;
+      background: var(--verde-claro); border: 1px solid var(--borda); font-size: .88rem; }
+    .chip-apelido button { border: 0; background: none; cursor: pointer; font-size: 1.05rem; line-height: 1; padding: 2px 6px;
+      color: var(--cinza); border-radius: 999px; }
+    .chip-apelido button:hover { color: var(--perigo); background: #fdecea; }
+    .novo-apelido { display: flex; gap: 8px; align-items: center; }
+    .novo-apelido input { flex: 1; min-width: 0; }
   `,
 })
 export class PessoaFormPage {
@@ -172,6 +197,8 @@ export class PessoaFormPage {
   protected pai: PessoaResumo | null = null;
   protected mae: PessoaResumo | null = null;
   protected observacao = '';
+  /** O que está sendo digitado no campo de apelido, antes de clicar em Adicionar. */
+  protected novoApelido = '';
 
   protected readonly sexos = SEXOS;
   protected readonly hoje = new Date().toISOString().substring(0, 10);
@@ -325,12 +352,32 @@ export class PessoaFormPage {
     }
   }
 
+  protected apelidos(): string[] {
+    return listaApelidos(this.dados.apelido);
+  }
+
+  /** Junta o que foi digitado à lista (aceita vários de uma vez, separados por vírgula). */
+  protected adicionarApelido(): void {
+    const novos = listaApelidos(this.novoApelido);
+    if (!novos.length) return;
+    const lista = this.apelidos();
+    for (const a of novos) {
+      if (!lista.some((x) => x.toLowerCase() === a.toLowerCase())) lista.push(a);
+    }
+    this.dados.apelido = lista.join(', ');
+    this.novoApelido = '';
+  }
+
+  protected removerApelido(apelido: string): void {
+    this.dados.apelido = textoOuNulo(this.apelidos().filter((a) => a !== apelido).join(', '));
+  }
+
   private montarPessoa(): PessoaDados {
     const d = this.dados;
     const adicionar = this.modo() === 'adicionar';
     return {
       nomeCompleto: d.nomeCompleto.trim(),
-      apelido: textoOuNulo(d.apelido),
+      apelido: textoOuNulo([...listaApelidos(d.apelido), ...listaApelidos(this.novoApelido)].join(', ')),
       sexo: d.sexo,
       dataNascimento: d.dataNascimento || null,
       localNascimento: textoOuNulo(d.localNascimento),
@@ -365,6 +412,7 @@ export class PessoaFormPage {
     this.dados = PessoaFormPage.vazio();
     this.pai = this.mae = this.outroBuscado = null;
     this.observacao = '';
+    this.novoApelido = '';
     if (!id || modo === 'nova') {
       this.referencia.set(null);
       this.pronto.set(true);

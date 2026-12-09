@@ -1,6 +1,6 @@
 import { Component, computed, input, output } from '@angular/core';
 import { PessoaResumo } from '../core/models';
-import { iniciais } from '../core/util';
+import { iniciais, primeiroApelido } from '../core/util';
 import { DicaDirective, nomeParaDica } from './dica';
 import { FotoComponent } from './foto';
 
@@ -16,8 +16,8 @@ import { FotoComponent } from './foto';
       <app-foto class="foto" [fotoId]="p.fotoId" [iniciais]="iniciaisP()" [alt]="p.nomeCompleto" />
       <span class="texto">
         <!-- O apelido vem primeiro: os mais antigos eram conhecidos por ele -->
-        @if (p.apelido) {
-          <span class="nome">{{ p.apelido }}</span>
+        @if (apelido(); as a) {
+          <span class="nome">{{ a }}</span>
           <span class="completo">{{ p.nomeCompleto }}</span>
         } @else {
           <span class="nome">{{ p.nomeCompleto }}</span>
@@ -64,5 +64,6 @@ export class CartaoPessoaComponent {
   readonly selecionar = output<PessoaResumo>();
 
   protected readonly iniciaisP = computed(() => iniciais(this.pessoa()));
+  protected readonly apelido = computed(() => primeiroApelido(this.pessoa().apelido));
   protected readonly nomeCompleto = computed(() => nomeParaDica(this.pessoa()));
 }

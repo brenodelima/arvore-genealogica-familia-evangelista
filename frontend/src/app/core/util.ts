@@ -114,6 +114,16 @@ export function dataBR(iso: string | null | undefined): string {
   return d && m && a ? `${d}/${m}/${a}` : iso;
 }
 
+/** "Zé, Zezinho" → ["Zé", "Zezinho"]. A pessoa pode ter vários apelidos, guardados separados por vírgula. */
+export function listaApelidos(apelido: string | null | undefined): string[] {
+  return (apelido ?? '').split(',').map((a) => a.trim()).filter(Boolean);
+}
+
+/** O primeiro apelido, usado nos espaços pequenos (cartões, caminho da árvore). Vazio se não tiver. */
+export function primeiroApelido(apelido: string | null | undefined): string {
+  return listaApelidos(apelido)[0] ?? '';
+}
+
 const LIGACOES = new Set(['da', 'das', 'de', 'do', 'dos', 'e', "d'"]);
 
 /**
@@ -121,7 +131,8 @@ const LIGACOES = new Set(['da', 'das', 'de', 'do', 'dos', 'e', "d'"]);
  * "Ester Evangelista" → "Ester E."; "Maria do Carmo" → "Maria C."; "Lenicia" → "Lenicia".
  */
 export function nomeAbreviado(p: { nomeCompleto: string; apelido?: string | null }): string {
-  if (p.apelido?.trim()) return p.apelido.trim();
+  const apelido = primeiroApelido(p.apelido);
+  if (apelido) return apelido;
   const partes = p.nomeCompleto.trim().split(/\s+/);
   const seguinte = partes.slice(1).find((parte) => !LIGACOES.has(parte.toLowerCase()));
   return seguinte ? `${partes[0]} ${seguinte[0].toUpperCase()}.` : partes[0];

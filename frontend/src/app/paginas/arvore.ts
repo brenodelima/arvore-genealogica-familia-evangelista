@@ -5,7 +5,7 @@ import { CartaoPessoaComponent } from '../componentes/cartao-pessoa';
 import { ApiService } from '../core/api.service';
 import { AncestralNo, Arvore, PessoaResumo, UniaoNo } from '../core/models';
 import { SessaoService } from '../core/sessao.service';
-import { mensagemDeErro, nomeCurto, rotuloUniao } from '../core/util';
+import { mensagemDeErro, nomeCurto, primeiroApelido, rotuloUniao } from '../core/util';
 
 /** Quantas gerações acima buscar só para montar a linhagem (o caminho até o topo). */
 const GERACOES_LINHAGEM = 8;
@@ -41,7 +41,7 @@ interface RelacionamentoVisao {
       </div>
     } @else if (visao(); as v) {
       <div class="cabecalho">
-        <div class="titulo-pagina" style="margin:0"><div><h1>{{ v.foco.pessoa.apelido || v.foco.pessoa.nomeCompleto }}</h1><p>{{ v.foco.pessoa.apelido ? v.foco.pessoa.nomeCompleto : 'Nossa Árvore Genealógica' }}</p></div></div>
+        <div class="titulo-pagina" style="margin:0"><div><h1>{{ primeiroApelido(v.foco.pessoa.apelido) || v.foco.pessoa.nomeCompleto }}</h1><p>{{ v.foco.pessoa.apelido ? v.foco.pessoa.nomeCompleto : 'Nossa Árvore Genealógica' }}</p></div></div>
         <div class="acoes">
           <a class="btn pequeno" [routerLink]="['/pessoa', v.foco.pessoa.id]">Ver detalhes e fotos</a>
           @if (sessao.podeEditar()) {
@@ -56,15 +56,15 @@ interface RelacionamentoVisao {
         <button type="button" class="voltar" (click)="voltar()" [disabled]="!anterior"
           [title]="anterior ? 'Voltar para ' + anterior.nomeCompleto : 'Nada para voltar ainda'">
           ← Voltar
-          @if (anterior) { <span class="para">para {{ anterior.apelido || nomeCurto(anterior.nomeCompleto) }}</span> }
+          @if (anterior) { <span class="para">para {{ primeiroApelido(anterior.apelido) || nomeCurto(anterior.nomeCompleto) }}</span> }
         </button>
         <span class="divisor"></span>
         <span class="rot">Linhagem</span>
         @for (p of trilha(); track p.id; let ultimo = $last) {
           @if (ultimo) {
-            <span class="elo atual">{{ p.apelido || nomeCurto(p.nomeCompleto) }}</span>
+            <span class="elo atual">{{ primeiroApelido(p.apelido) || nomeCurto(p.nomeCompleto) }}</span>
           } @else {
-            <button type="button" class="elo" (click)="irPara(p)" [title]="'Voltar para ' + p.nomeCompleto">{{ p.apelido || nomeCurto(p.nomeCompleto) }}</button>
+            <button type="button" class="elo" (click)="irPara(p)" [title]="'Voltar para ' + p.nomeCompleto">{{ primeiroApelido(p.apelido) || nomeCurto(p.nomeCompleto) }}</button>
             <span class="sep">›</span>
           }
         }
@@ -271,6 +271,7 @@ export class ArvorePage {
     return quem + ' deste relacionamento';
   }
   protected readonly nomeCurto = nomeCurto;
+  protected readonly primeiroApelido = primeiroApelido;
 
   /** O que aparece na tela, com um nome de transição único por pessoa. */
   protected readonly visao = computed(() => {

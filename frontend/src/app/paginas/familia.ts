@@ -5,7 +5,7 @@ import { IconeComponent } from '../componentes/icone';
 import { ApiService } from '../core/api.service';
 import { SessaoService } from '../core/sessao.service';
 import { PessoaResumo } from '../core/models';
-import { anos, iniciais, mensagemDeErro, textoIdade } from '../core/util';
+import { anos, iniciais, mensagemDeErro, primeiroApelido, textoIdade } from '../core/util';
 
 type Filtro = 'todos' | 'vivos' | 'falecidos';
 
@@ -45,8 +45,8 @@ type Filtro = 'todos' | 'vivos' | 'falecidos';
         @for (p of visiveis(); track p.id) {
           <a class="pessoa" [routerLink]="['/pessoa', p.id]" [class.falecido]="p.falecido">
             <app-foto class="foto" [fotoId]="p.fotoId" [iniciais]="iniciais(p)" [alt]="p.nomeCompleto" />
-            @if (p.apelido) {
-              <b>{{ p.apelido }}</b>
+            @if (primeiroApelido(p.apelido); as a) {
+              <b>{{ a }}</b>
               <i>{{ p.nomeCompleto }}</i>
             } @else {
               <b>{{ p.nomeCompleto }}</b>
@@ -101,6 +101,7 @@ export class FamiliaPage {
     { valor: 'falecidos', rotulo: 'In memoriam' },
   ];
   protected readonly iniciais = iniciais;
+  protected readonly primeiroApelido = primeiroApelido;
   protected readonly anos = anos;
   protected readonly textoIdade = textoIdade;
 

@@ -65,10 +65,11 @@ public class ParentescoService {
         return new ParentescoResponse(resumos.get(a), resumos.get(b), resposta);
     }
 
-    /** Apelido (se houver) ou primeiro nome, para as frases ficarem curtas: "Breno é primo de Naninha". */
+    /** Primeiro apelido (se houver) ou primeiro nome, para as frases ficarem curtas: "Breno é primo de Naninha". */
     static String nomeCurto(String apelido, String nomeCompleto) {
-        if (apelido != null && !apelido.isBlank()) {
-            return apelido.trim();
+        String primeiroApelido = apelido == null ? "" : apelido.split(",")[0].trim();
+        if (!primeiroApelido.isEmpty()) {
+            return primeiroApelido;
         }
         String nome = nomeCompleto == null ? "" : nomeCompleto.trim();
         int espaco = nome.indexOf(' ');

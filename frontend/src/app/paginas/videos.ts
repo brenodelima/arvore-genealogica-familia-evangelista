@@ -8,7 +8,7 @@ import { IconeComponent } from '../componentes/icone';
 import { ApiService } from '../core/api.service';
 import { PessoaResumo, Video } from '../core/models';
 import { SessaoService } from '../core/sessao.service';
-import { iniciais, mensagemDeErro, nomeAbreviado, textoOuNulo } from '../core/util';
+import { iniciais, mensagemDeErro, nomeAbreviado, primeiroApelido, textoOuNulo } from '../core/util';
 
 const CODIGO_YOUTUBE = /^[A-Za-z0-9_-]{11}$/;
 
@@ -150,7 +150,7 @@ interface Formulario {
                 @for (p of v.pessoas; track p.id) {
                   <a class="chip" [routerLink]="['/pessoa', p.id]">
                     <app-foto class="mini-foto" [fotoId]="p.fotoId" [iniciais]="iniciais(p)" [alt]="p.nomeCompleto" />
-                    {{ p.apelido || p.nomeCompleto }}
+                    {{ primeiroApelido(p.apelido) || p.nomeCompleto }}
                   </a>
                 }
               </div>
@@ -260,6 +260,7 @@ export class VideosPage {
   protected readonly erroFormulario = signal<string | null>(null);
 
   protected readonly iniciais = iniciais;
+  protected readonly primeiroApelido = primeiroApelido;
 
   protected readonly enderecoPlayer = computed<SafeResourceUrl | null>(() => {
     const v = this.aberto();

@@ -184,7 +184,7 @@ public class PessoaService {
         }
 
         pessoa.nomeCompleto = d.nomeCompleto().trim().replaceAll("\\s+", " ");
-        pessoa.apelido = textoOuNulo(d.apelido());
+        pessoa.apelido = apelidos(d.apelido());
         pessoa.sexo = sexo;
         pessoa.dataNascimento = d.dataNascimento();
         pessoa.localNascimento = textoOuNulo(d.localNascimento());
@@ -253,6 +253,24 @@ public class PessoaService {
             }
         }
         return false;
+    }
+
+    /**
+     * A pessoa pode ter vários apelidos, guardados separados por vírgula.
+     * " Zé ,Zezinho, zé " → "Zé, Zezinho": sem espaços sobrando, sem vazios e sem repetidos (fica o primeiro escrito).
+     */
+    static String apelidos(String texto) {
+        if (texto == null) {
+            return null;
+        }
+        java.util.Map<String, String> unicos = new java.util.LinkedHashMap<>();
+        for (String parte : texto.split(",")) {
+            String apelido = parte.trim().replaceAll("\\s+", " ");
+            if (!apelido.isEmpty()) {
+                unicos.putIfAbsent(apelido.toLowerCase(), apelido);
+            }
+        }
+        return unicos.isEmpty() ? null : String.join(", ", unicos.values());
     }
 
     private static String textoOuNulo(String texto) {
