@@ -1,0 +1,132 @@
+package br.com.evangelista.arvore.modules.acesso.business;
+
+import java.time.Duration;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
+import jakarta.persistence.EntityManager;
+import jakarta.transaction.Transactional;
+
+import br.com.evangelista.arvore.core.security.UsuarioLogado;
+import br.com.evangelista.arvore.modules.acesso.domain.Acesso;
+import br.com.evangelista.arvore.modules.acesso.dto.AcessoDtos.Contagem;
+import br.com.evangelista.arvore.modules.acesso.dto.AcessoDtos.PaginaVisitas;
+import br.com.evangelista.arvore.modules.acesso.dto.AcessoDtos.PessoaQueAcessou;
+import br.com.evangelista.arvore.modules.acesso.dto.AcessoDtos.ResumoAcessos;
+import br.com.evangelista.arvore.modules.acesso.dto.AcessoDtos.VisitaResponse;
+import br.com.evangelista.arvore.modules.acesso.dto.AcessoDtos.VisitasDoDia;
+import br.com.evangelista.arvore.modules.usuario.domain.Usuario;
+
+/** Registro das visitas ao site e os números que o administrador vê. */
+@ApplicationScoped
+@Transactional
+public class AcessoService {
+
+    /** Sem atividade por esse tempo, a próxima tela aberta conta como outra visita. */
+    private static final Duration FIM_DA_VISITA = Duration.ofMinutes(30);
+    private static final int DIAS_DO_GRAFICO = 30;
+    private static final int VISITAS_POR_PAGINA = 30;
+
+    @Inject
+    UsuarioLogado usuarioLogado;
+
+    @Inject
+    EntityManager em;
+
+    /** Chamado a cada tela aberta: continua a visita em andamento deste navegador ou começa outra. */
+    public void registrar(String navegadorId, String userAgent) {
+        if (Aparelho.ehRobo(userAgent)) {
+            return;
+        }
+        Usuario usuario = usuarioLogado.cadastradoOuNulo();
+        LocalDateTime agora = LocalDateTime.now();
+        Acesso visita = Acesso.<Acesso>find(
+                "navegadorId = ?1 and ultimaAtividade > ?2 order by ultimaAtividade desc, id desc",
+                navegadorId, agora.minus(FIM_DA_VISITA)).firstResult();
+
+        // Outra pessoa entrou no mesmo aparelho: é outra visita
+        boolean outraPessoa = visita != null && usuario != null && visita.usuario != null
+                && !visita.usuario.id.equals(usuario.id);
+        if (visita == null || outraPessoa) {
+            Aparelho aparelho = Aparelho.de(userAgent);
+            visita = new Acesso();
+            visita.navegadorId = navegadorId;
+            visita.inicio = agora;
+            visita.dispositivo = aparelho.dispositivo();
+            visita.sistema = aparelho.sistema();
+            visita.navegador = aparelho.navegador();
+        }
+        if (usuario != null) {
+            visita.usuario = usuario;
+        }
+        visita.ultimaAtividade = agora;
+        visita.paginas++;
+        visita.persist();
+    }
+
+    public ResumoAcessos resumo() {
+        usuarioLogado.exigirAdmin();
+        LocalDate hoje = LocalDate.now();
+        return new ResumoAcessos(
+                em.createQuery("select min(a.inicio) from Acesso a", LocalDateTime.class).getSingleResult(),
+                contar(hoje),
+                contar(hoje.minusDays(6)),
+                contar(hoje.minusDays(29)),
+                contar(LocalDate.of(2000, 1, 1)),
+                porDia(hoje),
+                pessoas());
+    }
+
+    /** Visitas da mais recente para a mais antiga. */
+    public PaginaVisitas visitas(int pagina) {
+        usuarioLogado.exigirAdmin();
+        int indice = Math.max(0, pagina);
+        List<VisitaResponse> lista = Acesso.<Acesso>find("from Acesso a left join fetch a.usuario order by a.inicio desc, a.id desc")
+                .page(indice, VISITAS_POR_PAGINA).stream().map(VisitaResponse::de).toList();
+        long total = Acesso.count();
+        return new PaginaVisitas(lista, total, (indice + 1L) * VISITAS_POR_PAGINA < total);
+    }
+
+    private Contagem contar(LocalDate desde) {
+        Object[] linha = em.createQuery(
+                "select count(a), count(distinct a.navegadorId) from Acesso a where a.inicio >= :desde", Object[].class)
+                .setParameter("desde", desde.atStartOfDay()).getSingleResult();
+        return new Contagem((Long) linha[0], (Long) linha[1]);
+    }
+
+    /** Todos os dias do período, inclusive os sem visita. */
+    private List<VisitasDoDia> porDia(LocalDate hoje) {
+        LocalDate primeiro = hoje.minusDays(DIAS_DO_GRAFICO - 1L);
+        Map<LocalDate, Long> contagem = new HashMap<>();
+        em.createQuery("select cast(a.inicio as LocalDate), count(a) from Acesso a where a.inicio >= :desde group by 1",
+                Object[].class).setParameter("desde", primeiro.atStartOfDay()).getResultList()
+                .forEach(l -> contagem.put((LocalDate) l[0], (Long) l[1]));
+        return primeiro.datesUntil(hoje.plusDays(1))
+                .map(dia -> new VisitasDoDia(dia, contagem.getOrDefault(dia, 0L))).toList();
+    }
+
+    /** Todos que já entraram com login. O cadastro é criado no primeiro acesso, então criadoEm é a data dele. */
+    private List<PessoaQueAcessou> pessoas() {
+        Map<Long, Object[]> visitas = new HashMap<>();
+        em.createQuery("""
+                select a.usuario.id, count(a), max(a.ultimaAtividade), sum(a.paginas)
+                from Acesso a where a.usuario is not null group by a.usuario.id""", Object[].class)
+                .getResultList().forEach(l -> visitas.put((Long) l[0], l));
+        return Usuario.<Usuario>listAll().stream().map(u -> {
+            Object[] v = visitas.get(u.id);
+            return new PessoaQueAcessou(u.id, u.nomeCompleto, u.email, u.telefone, u.ehAdmin(),
+                    u.pessoa == null ? null : u.pessoa.id, u.criadoEm,
+                    v == null ? null : (LocalDateTime) v[2],
+                    v == null ? 0 : (Long) v[1],
+                    v == null ? 0 : (Long) v[3]);
+        }).sorted(Comparator
+                .comparing(PessoaQueAcessou::ultimoAcesso, Comparator.nullsLast(Comparator.reverseOrder()))
+                .thenComparing(PessoaQueAcessou::primeiroAcesso, Comparator.reverseOrder())).toList();
+    }
+}

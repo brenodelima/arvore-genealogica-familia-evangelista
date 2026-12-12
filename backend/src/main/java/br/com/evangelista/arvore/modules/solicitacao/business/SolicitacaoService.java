@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Set;
 
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.event.Event;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 import jakarta.validation.ConstraintViolation;
@@ -18,6 +19,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import br.com.evangelista.arvore.core.exception.NaoEncontradoException;
 import br.com.evangelista.arvore.core.exception.NegocioException;
 import br.com.evangelista.arvore.core.security.UsuarioLogado;
+import br.com.evangelista.arvore.modules.aviso.PendenciaCriada;
 import br.com.evangelista.arvore.modules.foto.domain.Foto;
 import br.com.evangelista.arvore.modules.pessoa.business.PessoaService;
 import br.com.evangelista.arvore.modules.pessoa.business.PessoaService.Papel;
@@ -69,6 +71,9 @@ public class SolicitacaoService {
     @Inject
     UniaoService uniaoService;
 
+    @Inject
+    Event<PendenciaCriada> pendencias;
+
     public SolicitacaoResponse criar(SolicitacaoRequest req) {
         Usuario autor = usuarioLogado.exigirAprovado();
         Object dados = converter(req.tipo(), req.dados());
@@ -87,6 +92,8 @@ public class SolicitacaoService {
             aplicar(s, dados, autor, "Aplicada diretamente pelo administrador.");
         } else if (s.tipo == TipoSolicitacao.NOVA_PESSOA) {
             aplicar(s, dados, null, "Cadastrado direto na árvore por membro da família.");
+        } else {
+            pendencias.fire(PendenciaCriada.SOLICITACAO);
         }
         return resposta(s);
     }

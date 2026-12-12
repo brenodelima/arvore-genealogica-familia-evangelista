@@ -238,3 +238,56 @@ export interface Parentesco {
   b: PessoaResumo;
   vinculos: VinculoParentesco[];
 }
+
+// ---- acessos ao site (administrador)
+export interface ContagemAcessos {
+  visitas: number;
+  aparelhos: number;
+}
+
+export interface VisitasDoDia {
+  dia: string;
+  visitas: number;
+}
+
+export interface PessoaQueAcessou {
+  usuarioId: number;
+  nome: string | null;
+  email: string | null;
+  telefone: string | null;
+  admin: boolean;
+  pessoaId: number | null;
+  primeiroAcesso: string;
+  /** null = só entrou antes de a contagem existir. */
+  ultimoAcesso: string | null;
+  visitas: number;
+  paginas: number;
+}
+
+export interface ResumoAcessos {
+  registradoDesde: string | null;
+  hoje: ContagemAcessos;
+  seteDias: ContagemAcessos;
+  trintaDias: ContagemAcessos;
+  total: ContagemAcessos;
+  porDia: VisitasDoDia[];
+  pessoas: PessoaQueAcessou[];
+}
+
+export interface Visita {
+  id: number;
+  /** null = visitante sem login. */
+  nome: string | null;
+  inicio: string;
+  ultimaAtividade: string;
+  paginas: number;
+  dispositivo: string;
+  sistema: string;
+  navegador: string;
+}
+
+export interface PaginaVisitas {
+  visitas: Visita[];
+  total: number;
+  temMais: boolean;
+}

@@ -9,6 +9,8 @@ import java.util.List;
 import java.util.UUID;
 
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.event.Event;
+import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 
 import org.eclipse.microprofile.config.inject.ConfigProperty;
@@ -17,6 +19,7 @@ import org.jboss.logging.Logger;
 import br.com.evangelista.arvore.core.exception.AcessoNegadoException;
 import br.com.evangelista.arvore.core.exception.NaoEncontradoException;
 import br.com.evangelista.arvore.core.exception.NegocioException;
+import br.com.evangelista.arvore.modules.aviso.PendenciaCriada;
 import br.com.evangelista.arvore.modules.foto.domain.Foto;
 import br.com.evangelista.arvore.modules.foto.dto.FotoResponse;
 import br.com.evangelista.arvore.modules.pessoa.domain.Pessoa;
@@ -31,6 +34,9 @@ public class FotoService {
 
     public record ArquivoFoto(Path caminho, String contentType) {
     }
+
+    @Inject
+    Event<PendenciaCriada> pendencias;
 
     @ConfigProperty(name = "arvore.fotos.diretorio")
     String diretorio;
@@ -86,6 +92,9 @@ public class FotoService {
         foto.aprovada = autor.ehAdmin();
         foto.enviadaPor = autor;
         foto.persist();
+        if (!foto.aprovada) {
+            pendencias.fire(PendenciaCriada.FOTO);
+        }
         return FotoResponse.de(foto);
     }
 

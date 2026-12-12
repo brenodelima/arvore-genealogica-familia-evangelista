@@ -4,12 +4,14 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.event.Event;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 
 import br.com.evangelista.arvore.core.exception.NaoEncontradoException;
 import br.com.evangelista.arvore.core.exception.NegocioException;
 import br.com.evangelista.arvore.core.security.UsuarioLogado;
+import br.com.evangelista.arvore.modules.aviso.PendenciaCriada;
 import br.com.evangelista.arvore.modules.foto.domain.Foto;
 import br.com.evangelista.arvore.modules.pessoa.business.PessoaService;
 import br.com.evangelista.arvore.modules.solicitacao.domain.Solicitacao;
@@ -31,6 +33,9 @@ public class UsuarioService {
     @Inject
     PessoaService pessoaService;
 
+    @Inject
+    Event<PendenciaCriada> pendencias;
+
     public UsuarioResponse eu() {
         return UsuarioResponse.de(usuarioLogado.usuario());
     }
@@ -51,6 +56,10 @@ public class UsuarioService {
             usuario.status = StatusUsuario.APROVADO;
         } else if (usuario.status != StatusUsuario.APROVADO) {
             // Primeiro envio ou reenvio depois de rejeitado: volta para a fila do administrador
+            // (corrigir os dados enquanto espera não avisa de novo)
+            if (usuario.status != StatusUsuario.AGUARDANDO_APROVACAO) {
+                pendencias.fire(PendenciaCriada.CADASTRO);
+            }
             usuario.status = StatusUsuario.AGUARDANDO_APROVACAO;
             usuario.motivoRejeicao = null;
         }

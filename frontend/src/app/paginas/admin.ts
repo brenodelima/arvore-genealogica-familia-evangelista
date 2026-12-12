@@ -3,6 +3,7 @@ import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Observable } from 'rxjs';
+import { AcessosComponent } from '../componentes/acessos';
 import { BuscaPessoaComponent } from '../componentes/busca-pessoa';
 import { DadosSolicitacaoComponent } from '../componentes/dados-solicitacao';
 import { CacheFotos, FotoComponent } from '../componentes/foto';
@@ -11,12 +12,12 @@ import { Foto, PessoaResumo, Solicitacao, Usuario } from '../core/models';
 import { SessaoService } from '../core/sessao.service';
 import { mensagemDeErro, rotuloStatusSolicitacao, rotuloTipoSolicitacao } from '../core/util';
 
-type Aba = 'cadastros' | 'solicitacoes' | 'fotos' | 'usuarios';
+type Aba = 'cadastros' | 'solicitacoes' | 'fotos' | 'usuarios' | 'acessos';
 
-/** Painel do administrador: aprova novos usuários, solicitações e fotos. */
+/** Painel do administrador: aprova novos usuários, solicitações e fotos, e mostra os acessos ao site. */
 @Component({
   selector: 'app-admin',
-  imports: [DatePipe, FormsModule, RouterLink, BuscaPessoaComponent, DadosSolicitacaoComponent, FotoComponent],
+  imports: [DatePipe, FormsModule, RouterLink, AcessosComponent, BuscaPessoaComponent, DadosSolicitacaoComponent, FotoComponent],
   template: `
     <h1>Administração</h1>
     <div class="abas">
@@ -30,6 +31,7 @@ type Aba = 'cadastros' | 'solicitacoes' | 'fotos' | 'usuarios';
         Fotos @if (sessao.pendencias()?.fotos) { <span class="selo">{{ sessao.pendencias()?.fotos }}</span> }
       </button>
       <button [class.ativa]="aba() === 'usuarios'" (click)="abrir('usuarios')">Todos os usuários</button>
+      <button [class.ativa]="aba() === 'acessos'" (click)="abrir('acessos')">Acessos</button>
     </div>
 
     @if (erro()) { <p class="erro">{{ erro() }}</p> }
@@ -113,6 +115,8 @@ type Aba = 'cadastros' | 'solicitacoes' | 'fotos' | 'usuarios';
           } @empty { <p class="vazio">Nenhuma foto aguardando aprovação.</p> }
         </div>
       }
+
+      @case ('acessos') { <app-acessos /> }
 
       @case ('usuarios') {
         <div class="painel tabela-rolagem">

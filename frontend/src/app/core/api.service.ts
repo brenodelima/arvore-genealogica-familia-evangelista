@@ -5,6 +5,7 @@ import {
   Arvore,
   EventoLinhaDoTempo,
   Foto,
+  PaginaVisitas,
   Painel,
   Parentesco,
   Pendencias,
@@ -12,6 +13,7 @@ import {
   PessoaDados,
   PessoaDetalhe,
   PessoaResumo,
+  ResumoAcessos,
   Solicitacao,
   StatusSolicitacao,
   StatusUsuario,
@@ -136,6 +138,17 @@ export class ApiService {
   }
   minhasSolicitacoes(): Observable<Solicitacao[]> {
     return this.http.get<Solicitacao[]>('/api/solicitacoes/minhas');
+  }
+
+  // ---- acessos ao site
+  registrarAcesso(navegadorId: string): Observable<void> {
+    return this.http.post<void>('/api/acessos', { navegadorId });
+  }
+  resumoAcessos(): Observable<ResumoAcessos> {
+    return this.http.get<ResumoAcessos>('/api/admin/acessos');
+  }
+  visitas(pagina: number): Observable<PaginaVisitas> {
+    return this.http.get<PaginaVisitas>('/api/admin/acessos/visitas', { params: new HttpParams().set('pagina', pagina) });
   }
 
   // ---- administrador

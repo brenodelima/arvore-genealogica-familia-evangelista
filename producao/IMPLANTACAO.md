@@ -117,6 +117,21 @@ EOF
 
 O resultado de cada mês fica em `/var/log/manter-email-ativo.log` (linha "OK" ou "ERRO").
 
+## 6c. Aviso no WhatsApp quando houver algo para aprovar (CallMeBot, gratuito)
+
+Cadastro novo, solicitação ou foto de membro manda uma mensagem para o seu WhatsApp. O aviso diz só o tipo
+da pendência e leva o link da administração: nomes e dados da família não passam pelo CallMeBot, que é um serviço
+de terceiros, sem garantia de entrega. Ele só envia para o número que autorizou.
+
+1. Salve o número do robô nos contatos (confira o atual em <https://www.callmebot.com/blog/free-api-whatsapp-messages/>;
+   em dez/2026 era `+34 621 34 34 03`).
+2. Mande para ele, pelo WhatsApp: `I allow callmebot to send me messages`. A resposta traz a sua *APIKEY*
+   (se não vier em 2 minutos, tente de novo depois de 24 horas).
+3. Em `/opt/arvore/producao/.env`, preencha `WHATSAPP_TELEFONE` (ex.: `+5511987654321`) e `WHATSAPP_CHAVE`.
+4. Recrie o sistema: `docker compose up -d app`
+
+Para conferir os envios: `docker compose logs app | grep WhatsApp`. Para desligar, deixe a chave vazia.
+
 ## 7. Subir a árvore
 
 ```bash

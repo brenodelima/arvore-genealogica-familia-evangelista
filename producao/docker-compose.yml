@@ -31,6 +31,10 @@ services:
       DB_PASSWORD: ${DB_SENHA}
       KEYCLOAK_URL: https://${DOMINIO_KEYCLOAK}/auth
       ARVORE_ADMIN_EMAILS: ${ARVORE_ADMIN_EMAILS:-}
+      # Aviso ao administrador no WhatsApp (vazio = desligado)
+      WHATSAPP_TELEFONE: ${WHATSAPP_TELEFONE:-}
+      WHATSAPP_CHAVE: ${WHATSAPP_CHAVE:-}
+      ARVORE_SITE_URL: ${ARVORE_SITE_URL:-https://www.familiaevangelista.com.br}
     # O sistema valida o login no Keycloak pelo endereço público: aponta direto para a própria VPS (Caddy)
     extra_hosts:
       - "${DOMINIO_KEYCLOAK}:host-gateway"

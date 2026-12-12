@@ -8,6 +8,7 @@ import { IconeComponent } from './componentes/icone';
 import { LogoArvoreComponent } from './componentes/ilustracoes';
 import { AuthService } from './core/auth.service';
 import { PessoaResumo } from './core/models';
+import { RegistroAcessosService } from './core/registro-acessos.service';
 import { SessaoService } from './core/sessao.service';
 
 interface ItemMenu {
@@ -238,6 +239,7 @@ export class App implements OnInit {
   });
 
   constructor() {
+    inject(RegistroAcessosService).iniciar();
     this.router.events
       .pipe(filter((e) => e instanceof NavigationEnd), takeUntilDestroyed())
       .subscribe(() => {

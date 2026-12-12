@@ -69,6 +69,17 @@ public class UsuarioLogado {
         return usuario.status == StatusUsuario.APROVADO ? usuario : null;
     }
 
+    /**
+     * Quem está logado, em qualquer situação de cadastro; null para visitantes. Não cria o registro
+     * local: no primeiro acesso quem cria é o /api/me.
+     */
+    public Usuario cadastradoOuNulo() {
+        if (identidade == null || identidade.isAnonymous()) {
+            return null;
+        }
+        return Usuario.porKeycloakId(claim("sub").orElse(identidade.getPrincipal().getName())).orElse(null);
+    }
+
     /** Só segue se o cadastro do usuário já foi aprovado. */
     public Usuario exigirAprovado() {
         Usuario usuario = usuario();
