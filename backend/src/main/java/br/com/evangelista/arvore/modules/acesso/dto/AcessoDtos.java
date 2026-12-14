@@ -35,6 +35,7 @@ public final class AcessoDtos {
             Long pessoaId,
             LocalDateTime primeiroAcesso,
             LocalDateTime ultimoAcesso,
+            String ultimoLocal,
             long visitas,
             long paginas) {
     }
@@ -59,14 +60,16 @@ public final class AcessoDtos {
             int paginas,
             String dispositivo,
             String sistema,
-            String navegador) {
+            String navegador,
+            String ip,
+            String local) {
 
         public static VisitaResponse de(Acesso a) {
             String nome = a.usuario == null ? null
                     : a.usuario.nomeCompleto != null ? a.usuario.nomeCompleto
                     : a.usuario.email != null ? a.usuario.email : "Usuário " + a.usuario.id;
             return new VisitaResponse(a.id, nome, a.inicio, a.ultimaAtividade, a.paginas,
-                    a.dispositivo, a.sistema, a.navegador);
+                    a.dispositivo, a.sistema, a.navegador, a.ip, a.local());
         }
     }
 

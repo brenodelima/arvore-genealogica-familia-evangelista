@@ -6,6 +6,8 @@ import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.notNullValue;
 import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.time.LocalDateTime;
@@ -15,6 +17,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import br.com.evangelista.arvore.modules.acesso.business.Aparelho;
+import br.com.evangelista.arvore.modules.acesso.business.LocalizacaoIp;
 import br.com.evangelista.arvore.modules.acesso.domain.Acesso;
 import br.com.evangelista.arvore.modules.usuario.domain.PerfilUsuario;
 import br.com.evangelista.arvore.modules.usuario.domain.StatusUsuario;
@@ -53,6 +56,33 @@ class AcessosTest {
         registrar(NAVEGADOR_A, CELULAR, 204);
         assertEquals(2, Acesso.count());
         assertEquals(1, Acesso.count("paginas", 2));
+    }
+
+    @Test
+    void guardaOIpDoVisitanteEIgnoraOQueEleInventarNoCabecalho() {
+        // O Caddy acrescenta o IP verdadeiro no fim; o que vier antes foi o visitante que mandou
+        given().contentType(ContentType.JSON).header("User-Agent", CELULAR).header("X-Forwarded-For", "1.1.1.1, 2001:db8::7")
+                .body(Map.of("navegadorId", NAVEGADOR_A)).when().post("/api/acessos").then().statusCode(204);
+        assertEquals(1, Acesso.count("ip", "2001:db8::7"));
+        // Sem o Caddy na frente, vale a conexão
+        registrar(NAVEGADOR_B, CELULAR, 204);
+        assertEquals(1, Acesso.count("ip", "127.0.0.1"));
+        // Nome no lugar do IP não é aceito (viraria consulta de DNS)
+        assertFalse(LocalizacaoIp.ehIp("ab.cd"));
+        assertFalse(LocalizacaoIp.ehIp("servidor.exemplo.com"));
+    }
+
+    @Test
+    void montaOLocal() {
+        Acesso a = new Acesso();
+        assertNull(a.local());
+        a.pais = "Brasil";
+        assertEquals("Brasil", a.local());
+        a.cidade = "Itapetinga";
+        a.estado = "Bahia";
+        assertEquals("Itapetinga, Bahia", a.local());
+        a.pais = "Portugal";
+        assertEquals("Itapetinga, Bahia, Portugal", a.local());
     }
 
     @Test

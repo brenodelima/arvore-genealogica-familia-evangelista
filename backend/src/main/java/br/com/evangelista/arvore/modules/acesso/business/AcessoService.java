@@ -39,8 +39,11 @@ public class AcessoService {
     @Inject
     EntityManager em;
 
+    @Inject
+    LocalizacaoIp localizacao;
+
     /** Chamado a cada tela aberta: continua a visita em andamento deste navegador ou começa outra. */
-    public void registrar(String navegadorId, String userAgent) {
+    public void registrar(String navegadorId, String userAgent, String ip) {
         if (Aparelho.ehRobo(userAgent)) {
             return;
         }
@@ -61,6 +64,13 @@ public class AcessoService {
             visita.dispositivo = aparelho.dispositivo();
             visita.sistema = aparelho.sistema();
             visita.navegador = aparelho.navegador();
+        }
+        if (visita.ip == null && LocalizacaoIp.ehIp(ip)) {
+            LocalizacaoIp.Local local = localizacao.localDe(ip);
+            visita.ip = ip;
+            visita.cidade = local.cidade();
+            visita.estado = local.estado();
+            visita.pais = local.pais();
         }
         if (usuario != null) {
             visita.usuario = usuario;
@@ -118,11 +128,16 @@ public class AcessoService {
                 select a.usuario.id, count(a), max(a.ultimaAtividade), sum(a.paginas)
                 from Acesso a where a.usuario is not null group by a.usuario.id""", Object[].class)
                 .getResultList().forEach(l -> visitas.put((Long) l[0], l));
+        // Local da visita mais recente de cada um que tem local conhecido
+        Map<Long, String> locais = new HashMap<>();
+        Acesso.<Acesso>list("id in (select max(b.id) from Acesso b where b.usuario is not null and b.pais is not null group by b.usuario.id)")
+                .forEach(a -> locais.put(a.usuario.id, a.local()));
         return Usuario.<Usuario>listAll().stream().map(u -> {
             Object[] v = visitas.get(u.id);
             return new PessoaQueAcessou(u.id, u.nomeCompleto, u.email, u.telefone, u.ehAdmin(),
                     u.pessoa == null ? null : u.pessoa.id, u.criadoEm,
                     v == null ? null : (LocalDateTime) v[2],
+                    locais.get(u.id),
                     v == null ? 0 : (Long) v[1],
                     v == null ? 0 : (Long) v[3]);
         }).sorted(Comparator

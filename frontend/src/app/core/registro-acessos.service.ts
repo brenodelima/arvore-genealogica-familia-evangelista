@@ -7,7 +7,7 @@ const CHAVE_NAVEGADOR = 'arvore.navegador';
 
 /**
  * Avisa o servidor a cada tela aberta, para a contagem de acessos da administração.
- * O código do navegador é aleatório e só serve para contar aparelhos diferentes.
+ * O código do navegador é aleatório e só serve para contar aparelhos diferentes. O servidor guarda também o IP.
  */
 @Injectable({ providedIn: 'root' })
 export class RegistroAcessosService {

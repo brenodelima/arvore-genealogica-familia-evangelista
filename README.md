@@ -22,7 +22,7 @@ Site para cadastrar e navegar pela árvore da família Evangelista — dos antep
 | Relacionamentos temporários | Casamento, união estável, namoro, relacionamento eventual ou outro, com início, fim e motivo do fim. |
 | Filhos com várias pessoas | Cada filho guarda **seu pai e sua mãe**. Uma pessoa pode ter filhos com quantos parceiros forem necessários e a árvore mostra cada relacionamento com os filhos que gerou — inclusive relacionamentos não cadastrados (deduzidos pelos filhos em comum) e filhos com o outro genitor desconhecido. |
 | Aviso no WhatsApp | Cadastro, solicitação ou foto esperando aprovação manda uma mensagem ao administrador (opcional; veja `producao/IMPLANTACAO.md`, 6c). |
-| Acessos ao site | Em *Administração → Acessos* o administrador vê quantas visitas o site teve (hoje, 7 dias, 30 dias e total), quem entrou com login e as visitas recentes. Visitantes sem login aparecem sem identificação; o IP não é gravado. |
+| Acessos ao site | Em *Administração → Acessos* o administrador vê quantas visitas o site teve (hoje, 7 dias, 30 dias e total), quem entrou com login e as visitas recentes. Visitantes sem login aparecem sem nome. De cada visita ficam o IP e o local aproximado (cidade do provedor), pela base [DB-IP City Lite](https://db-ip.com), que o servidor baixa uma vez por mês. |
 | Árvore navegável | Antepassados para cima, relacionamentos e descendentes para baixo (1 a 6 gerações). Clicar em alguém recentraliza a árvore. Página de cada pessoa com fotos, pais, irmãos/meio-irmãos e relacionamentos. |
 
 Regras conferidas pelo backend: ninguém vira antepassado de si mesmo (sem ciclos), pai do sexo masculino e mãe do feminino, pai/mãe nascido antes do filho, datas de falecimento e de relacionamento coerentes.

@@ -260,6 +260,7 @@ export interface PessoaQueAcessou {
   primeiroAcesso: string;
   /** null = só entrou antes de a contagem existir. */
   ultimoAcesso: string | null;
+  ultimoLocal: string | null;
   visitas: number;
   paginas: number;
 }
@@ -284,6 +285,9 @@ export interface Visita {
   dispositivo: string;
   sistema: string;
   navegador: string;
+  /** null nas visitas gravadas antes de o IP ser guardado. */
+  ip: string | null;
+  local: string | null;
 }
 
 export interface PaginaVisitas {

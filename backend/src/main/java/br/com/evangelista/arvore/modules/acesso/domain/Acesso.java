@@ -1,6 +1,9 @@
 package br.com.evangelista.arvore.modules.acesso.domain;
 
 import java.time.LocalDateTime;
+import java.util.Objects;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -51,4 +54,25 @@ public class Acesso extends PanacheEntityBase {
 
     @Column(name = "navegador", nullable = false, length = 20)
     public String navegador;
+
+    /** De onde a visita começou; null nas gravadas antes de o IP ser guardado. */
+    @Column(name = "ip", length = 45)
+    public String ip;
+
+    /** Local aproximado indicado pelo IP (costuma ser a cidade do provedor de internet). */
+    @Column(name = "cidade", length = 150)
+    public String cidade;
+
+    @Column(name = "estado", length = 100)
+    public String estado;
+
+    @Column(name = "pais", length = 100)
+    public String pais;
+
+    /** "Itapetinga, Bahia" ou, fora do Brasil, "Lisboa, Lisboa, Portugal"; null se não deu para descobrir. */
+    public String local() {
+        String local = Stream.of(cidade, estado, "Brasil".equals(pais) && (cidade != null || estado != null) ? null : pais)
+                .filter(Objects::nonNull).collect(Collectors.joining(", "));
+        return local.isEmpty() ? null : local;
+    }
 }

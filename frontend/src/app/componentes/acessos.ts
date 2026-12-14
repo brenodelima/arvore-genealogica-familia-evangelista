@@ -56,7 +56,7 @@ import { mensagemDeErro } from '../core/util';
         <h3>Quem já entrou com login ({{ r.pessoas.length }})</h3>
         <div class="rolagem">
           <table class="tabela">
-            <thead><tr><th>Nome</th><th>Contato</th><th>Primeiro acesso</th><th>Último acesso</th><th class="num">Visitas</th><th class="num">Telas abertas</th></tr></thead>
+            <thead><tr><th>Nome</th><th>Contato</th><th>Primeiro acesso</th><th>Último acesso</th><th>Último local</th><th class="num">Visitas</th><th class="num">Telas abertas</th></tr></thead>
             <tbody>
               @for (p of r.pessoas; track p.usuarioId) {
                 <tr>
@@ -71,10 +71,11 @@ import { mensagemDeErro } from '../core/util';
                     @if (p.ultimoAcesso) { {{ p.ultimoAcesso | date: 'dd/MM/yyyy HH:mm' }} }
                     @else { <span class="vazio">antes da contagem</span> }
                   </td>
+                  <td>{{ p.ultimoLocal || '—' }}</td>
                   <td class="num">{{ p.visitas }}</td>
                   <td class="num">{{ p.paginas }}</td>
                 </tr>
-              } @empty { <tr><td colspan="6" class="vazio">Ninguém entrou com login ainda.</td></tr> }
+              } @empty { <tr><td colspan="7" class="vazio">Ninguém entrou com login ainda.</td></tr> }
             </tbody>
           </table>
         </div>
@@ -82,9 +83,11 @@ import { mensagemDeErro } from '../core/util';
 
       <div class="painel">
         <h3>Visitas mais recentes</h3>
+        <p class="nota">O local vem do IP e é aproximado: em geral é a cidade do provedor de internet, que pode não ser a da pessoa,
+          principalmente no 4G/5G. Localização por <a href="https://db-ip.com" target="_blank" rel="noopener">DB-IP</a>.</p>
         <div class="rolagem">
           <table class="tabela">
-            <thead><tr><th>Quem</th><th>Começou em</th><th>Última tela às</th><th class="num">Telas abertas</th><th>Aparelho</th></tr></thead>
+            <thead><tr><th>Quem</th><th>Começou em</th><th>Última tela às</th><th class="num">Telas abertas</th><th>Local aproximado e IP</th><th>Aparelho</th></tr></thead>
             <tbody>
               @for (v of visitas(); track v.id) {
                 <tr>
@@ -92,9 +95,10 @@ import { mensagemDeErro } from '../core/util';
                   <td class="data">{{ v.inicio | date: 'dd/MM/yyyy HH:mm' }}</td>
                   <td class="data">{{ v.ultimaAtividade | date: 'HH:mm' }}</td>
                   <td class="num">{{ v.paginas }}</td>
+                  <td>{{ v.local || '—' }}@if (v.ip) { <br /><small class="ip">{{ v.ip }}</small> }</td>
                   <td>{{ v.dispositivo }} <small>{{ v.sistema }} · {{ v.navegador }}</small></td>
                 </tr>
-              } @empty { <tr><td colspan="5" class="vazio">Nenhuma visita registrada ainda.</td></tr> }
+              } @empty { <tr><td colspan="6" class="vazio">Nenhuma visita registrada ainda.</td></tr> }
             </tbody>
           </table>
         </div>
@@ -123,6 +127,7 @@ import { mensagemDeErro } from '../core/util';
     .rolagem { overflow-x: auto; }
     .num { text-align: right !important; font-variant-numeric: tabular-nums; }
     .data { white-space: nowrap; }
+    .ip { overflow-wrap: anywhere; }
     .mais { margin-top: 14px; }
   `,
 })

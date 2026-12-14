@@ -79,6 +79,12 @@
             <groupId>io.quarkus</groupId>
             <artifactId>quarkus-smallrye-openapi</artifactId>
         </dependency>
+        <!-- Leitor da base DB-IP City Lite (local aproximado dos acessos) -->
+        <dependency>
+            <groupId>com.maxmind.db</groupId>
+            <artifactId>maxmind-db</artifactId>
+            <version>3.1.1</version>
+        </dependency>
 
         <dependency>
             <groupId>io.quarkus</groupId>
