@@ -108,6 +108,10 @@ interface ItemMenu {
         <main>
           <router-outlet />
         </main>
+        <footer class="rodape">
+          Este site registra os acessos (IP, local aproximado e aparelho) para segurança e estatística.
+          <a routerLink="/privacidade">Saiba mais</a>
+        </footer>
       </div>
     </div>
   `,
@@ -178,7 +182,8 @@ interface ItemMenu {
       background: none; border: none; color: var(--texto); text-decoration: none; font-size: .9rem; text-align: left;
     }
     .menu-conta a:hover, .menu-conta button:hover { background: var(--ouro-suave); }
-    main { padding: 28px 32px 48px; max-width: 1480px; width: 100%; margin: 0 auto; }
+    main { flex: 1; padding: 28px 32px 48px; max-width: 1480px; width: 100%; margin: 0 auto; }
+    .rodape { padding: 14px 32px 18px; border-top: 1px solid var(--borda); text-align: center; font-size: .8rem; color: var(--cinza); }
     .sombra-menu { display: none; }
 
     /* ---------- celular e tablet: menu vira gaveta */
@@ -197,6 +202,7 @@ interface ItemMenu {
       .avatar { width: 36px; height: 36px; }
       .direita { gap: 10px; }
       main { padding: 18px 14px 40px; }
+      .rodape { padding: 12px 14px 16px; }
     }
   `,
 })

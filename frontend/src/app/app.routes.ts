@@ -10,6 +10,8 @@ export const routes: Routes = [
     loadComponent: () => import('./paginas/completar-cadastro').then((m) => m.CompletarCadastroPage),
   },
   { path: 'aguardando', canActivate: [logadoGuard], loadComponent: () => import('./paginas/aguardando').then((m) => m.AguardandoPage) },
+  // Fora do visitaGuard: abre também para quem ainda não completou o cadastro
+  { path: 'privacidade', loadComponent: () => import('./paginas/privacidade').then((m) => m.PrivacidadePage) },
   {
     path: '',
     canActivate: [visitaGuard],
