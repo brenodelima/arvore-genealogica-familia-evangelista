@@ -4,6 +4,7 @@ import { Observable } from 'rxjs';
 import {
   Arvore,
   EventoLinhaDoTempo,
+  FiltroVisitas,
   Foto,
   PaginaVisitas,
   Painel,
@@ -147,8 +148,9 @@ export class ApiService {
   resumoAcessos(): Observable<ResumoAcessos> {
     return this.http.get<ResumoAcessos>('/api/admin/acessos');
   }
-  visitas(pagina: number): Observable<PaginaVisitas> {
-    return this.http.get<PaginaVisitas>('/api/admin/acessos/visitas', { params: new HttpParams().set('pagina', pagina) });
+  visitas(filtro: FiltroVisitas, pagina: number): Observable<PaginaVisitas> {
+    const params = new HttpParams({ fromObject: { ...filtro, pagina } });
+    return this.http.get<PaginaVisitas>('/api/admin/acessos/visitas', { params });
   }
 
   // ---- administrador

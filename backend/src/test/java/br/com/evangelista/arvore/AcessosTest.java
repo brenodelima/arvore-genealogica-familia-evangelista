@@ -86,6 +86,75 @@ class AcessosTest {
     }
 
     @Test
+    @TestSecurity(user = "acessos-admin")
+    void filtraAsVisitas() {
+        LocalDateTime hoje = LocalDateTime.now();
+        gravarVisita(null, "177.40.89.153", "Itabuna", "Bahia", "Brasil", "Celular", hoje);
+        gravarVisita("acessos-membro", "177.40.10.7", "Ilhéus", "Bahia", "Brasil", "Computador", hoje.minusDays(3));
+        gravarVisita("acessos-admin", "2001:db8::a7", "Lisboa", "Lisboa", "Portugal", "Celular", hoje.minusDays(10));
+        long membro = QuarkusTransaction.requiringNew().call(() -> Usuario.porKeycloakId("acessos-membro").orElseThrow().id);
+
+        conferirFiltro(Map.of(), 3);
+        conferirFiltro(Map.of("estado", "Bahia"), 2);
+        conferirFiltro(Map.of("cidade", "Ilhéus"), 1);
+        conferirFiltro(Map.of("pais", "Portugal"), 1);
+        conferirFiltro(Map.of("ip", "177.40."), 2);
+        conferirFiltro(Map.of("ip", "DB8::A7"), 1);
+        // Caracteres de busca do banco não viram curinga
+        conferirFiltro(Map.of("ip", "%"), 0);
+        conferirFiltro(Map.of("comLogin", "false"), 1);
+        conferirFiltro(Map.of("comLogin", "true"), 2);
+        conferirFiltro(Map.of("usuario", String.valueOf(membro)), 1);
+        conferirFiltro(Map.of("dispositivo", "Celular", "estado", "Bahia"), 1);
+        conferirFiltro(Map.of("de", hoje.minusDays(3).toLocalDate().toString()), 2);
+        // O último dia entra inteiro
+        conferirFiltro(Map.of("de", hoje.minusDays(5).toLocalDate().toString(), "ate", hoje.minusDays(3).toLocalDate().toString()), 1);
+
+        given().when().get("/api/admin/acessos").then().statusCode(200)
+                .body("locais", hasSize(3))
+                .body("locais[0].cidade", equalTo("Ilhéus"));
+    }
+
+    @Test
+    @TestSecurity(user = "acessos-admin")
+    void contaPorTipoDeAparelho() {
+        LocalDateTime hoje = LocalDateTime.now();
+        gravarVisita(null, null, null, null, null, "Celular", hoje);
+        gravarVisita(null, null, null, null, null, "Celular", hoje.minusDays(40));
+        gravarVisita(null, null, null, null, null, "Computador", hoje);
+        given().when().get("/api/admin/acessos").then().statusCode(200)
+                .body("porAparelho.dispositivo", equalTo(java.util.List.of("Celular", "Computador", "Tablet")))
+                .body("porAparelho.trintaDias", equalTo(java.util.List.of(1, 1, 0)))
+                .body("porAparelho.total", equalTo(java.util.List.of(2, 1, 0)));
+    }
+
+    private static void conferirFiltro(Map<String, String> filtro, int esperado) {
+        given().queryParams(filtro).when().get("/api/admin/acessos/visitas").then().statusCode(200)
+                .body("total", equalTo(esperado))
+                .body("visitas", hasSize(esperado));
+    }
+
+    private static void gravarVisita(String keycloakId, String ip, String cidade, String estado, String pais,
+            String dispositivo, LocalDateTime inicio) {
+        QuarkusTransaction.requiringNew().run(() -> {
+            Acesso a = new Acesso();
+            a.navegadorId = NAVEGADOR_B;
+            a.usuario = keycloakId == null ? null : Usuario.porKeycloakId(keycloakId).orElseThrow();
+            a.inicio = inicio;
+            a.ultimaAtividade = inicio;
+            a.paginas = 1;
+            a.dispositivo = dispositivo;
+            a.sistema = "Android";
+            a.navegador = "Chrome";
+            a.ip = ip;
+            a.cidade = cidade;
+            a.estado = estado;
+            a.pais = pais;
+            a.persist();
+        });
+    }
+
+    @Test
     void naoContaRobosNemCodigoInvalido() {
         registrar(NAVEGADOR_A, "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)", 204);
         registrar("qualquer-coisa", CELULAR, 400);

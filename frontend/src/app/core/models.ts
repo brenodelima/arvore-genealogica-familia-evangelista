@@ -250,6 +250,31 @@ export interface VisitasDoDia {
   visitas: number;
 }
 
+export interface VisitasPorAparelho {
+  dispositivo: string;
+  trintaDias: number;
+  total: number;
+}
+
+export interface LocalConhecido {
+  pais: string;
+  estado: string | null;
+  cidade: string | null;
+}
+
+/** Só os campos preenchidos filtram. Datas em AAAA-MM-DD. */
+export interface FiltroVisitas {
+  usuario?: number;
+  comLogin?: boolean;
+  pais?: string;
+  estado?: string;
+  cidade?: string;
+  ip?: string;
+  dispositivo?: string;
+  de?: string;
+  ate?: string;
+}
+
 export interface PessoaQueAcessou {
   usuarioId: number;
   nome: string | null;
@@ -272,7 +297,9 @@ export interface ResumoAcessos {
   trintaDias: ContagemAcessos;
   total: ContagemAcessos;
   porDia: VisitasDoDia[];
+  porAparelho: VisitasPorAparelho[];
   pessoas: PessoaQueAcessou[];
+  locais: LocalConhecido[];
 }
 
 export interface Visita {

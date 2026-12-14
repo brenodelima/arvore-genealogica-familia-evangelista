@@ -6,7 +6,9 @@ import java.time.LocalDateTime;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.stream.Stream;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -16,12 +18,16 @@ import jakarta.transaction.Transactional;
 import br.com.evangelista.arvore.core.security.UsuarioLogado;
 import br.com.evangelista.arvore.modules.acesso.domain.Acesso;
 import br.com.evangelista.arvore.modules.acesso.dto.AcessoDtos.Contagem;
+import br.com.evangelista.arvore.modules.acesso.dto.AcessoDtos.FiltroVisitas;
+import br.com.evangelista.arvore.modules.acesso.dto.AcessoDtos.LocalConhecido;
 import br.com.evangelista.arvore.modules.acesso.dto.AcessoDtos.PaginaVisitas;
 import br.com.evangelista.arvore.modules.acesso.dto.AcessoDtos.PessoaQueAcessou;
 import br.com.evangelista.arvore.modules.acesso.dto.AcessoDtos.ResumoAcessos;
 import br.com.evangelista.arvore.modules.acesso.dto.AcessoDtos.VisitaResponse;
 import br.com.evangelista.arvore.modules.acesso.dto.AcessoDtos.VisitasDoDia;
+import br.com.evangelista.arvore.modules.acesso.dto.AcessoDtos.VisitasPorAparelho;
 import br.com.evangelista.arvore.modules.usuario.domain.Usuario;
+import io.quarkus.panache.common.Parameters;
 
 /** Registro das visitas ao site e os números que o administrador vê. */
 @ApplicationScoped
@@ -90,17 +96,70 @@ public class AcessoService {
                 contar(hoje.minusDays(29)),
                 contar(LocalDate.of(2000, 1, 1)),
                 porDia(hoje),
-                pessoas());
+                porAparelho(hoje.minusDays(29)),
+                pessoas(),
+                locais());
     }
 
     /** Visitas da mais recente para a mais antiga. */
-    public PaginaVisitas visitas(int pagina) {
+    public PaginaVisitas visitas(FiltroVisitas filtro, int pagina) {
         usuarioLogado.exigirAdmin();
         int indice = Math.max(0, pagina);
-        List<VisitaResponse> lista = Acesso.<Acesso>find("from Acesso a left join fetch a.usuario order by a.inicio desc, a.id desc")
+        Parameters valores = new Parameters();
+        String condicao = condicao(filtro, valores);
+        List<VisitaResponse> lista = Acesso.<Acesso>find(
+                "from Acesso a left join fetch a.usuario where " + condicao + " order by a.inicio desc, a.id desc", valores)
                 .page(indice, VISITAS_POR_PAGINA).stream().map(VisitaResponse::de).toList();
-        long total = Acesso.count();
+        long total = Acesso.count("from Acesso a where " + condicao, valores);
         return new PaginaVisitas(lista, total, (indice + 1L) * VISITAS_POR_PAGINA < total);
+    }
+
+    private static String condicao(FiltroVisitas f, Parameters valores) {
+        StringBuilder sql = new StringBuilder("1 = 1");
+        if (f.usuarioId() != null) {
+            filtrar(sql, valores, "a.usuario.id = :usuario", "usuario", f.usuarioId());
+        }
+        if (f.comLogin() != null) {
+            sql.append(f.comLogin() ? " and a.usuario is not null" : " and a.usuario is null");
+        }
+        if (preenchido(f.pais())) {
+            filtrar(sql, valores, "a.pais = :pais", "pais", f.pais());
+        }
+        if (preenchido(f.estado())) {
+            filtrar(sql, valores, "a.estado = :estado", "estado", f.estado());
+        }
+        if (preenchido(f.cidade())) {
+            filtrar(sql, valores, "a.cidade = :cidade", "cidade", f.cidade());
+        }
+        if (preenchido(f.ip())) {
+            filtrar(sql, valores, "locate(:ip, lower(a.ip)) > 0", "ip", f.ip().trim().toLowerCase(Locale.ROOT));
+        }
+        if (preenchido(f.dispositivo())) {
+            filtrar(sql, valores, "a.dispositivo = :dispositivo", "dispositivo", f.dispositivo());
+        }
+        if (f.de() != null) {
+            filtrar(sql, valores, "a.inicio >= :de", "de", f.de().atStartOfDay());
+        }
+        if (f.ate() != null) {
+            filtrar(sql, valores, "a.inicio < :ate", "ate", f.ate().plusDays(1).atStartOfDay());
+        }
+        return sql.toString();
+    }
+
+    private static void filtrar(StringBuilder sql, Parameters valores, String trecho, String nome, Object valor) {
+        sql.append(" and ").append(trecho);
+        valores.and(nome, valor);
+    }
+
+    private static boolean preenchido(String valor) {
+        return valor != null && !valor.isBlank();
+    }
+
+    private List<LocalConhecido> locais() {
+        return em.createQuery("""
+                select distinct a.pais, a.estado, a.cidade from Acesso a where a.pais is not null
+                order by a.pais, a.estado, a.cidade""", Object[].class).getResultList().stream()
+                .map(l -> new LocalConhecido((String) l[0], (String) l[1], (String) l[2])).toList();
     }
 
     private Contagem contar(LocalDate desde) {
@@ -119,6 +178,20 @@ public class AcessoService {
                 .forEach(l -> contagem.put((LocalDate) l[0], (Long) l[1]));
         return primeiro.datesUntil(hoje.plusDays(1))
                 .map(dia -> new VisitasDoDia(dia, contagem.getOrDefault(dia, 0L))).toList();
+    }
+
+    /** Sempre os três tipos, na mesma ordem, mesmo sem visitas. */
+    private List<VisitasPorAparelho> porAparelho(LocalDate desde) {
+        Map<String, Object[]> contagem = new HashMap<>();
+        em.createQuery("""
+                select a.dispositivo, sum(case when a.inicio >= :desde then 1 else 0 end), count(a)
+                from Acesso a group by a.dispositivo""", Object[].class)
+                .setParameter("desde", desde.atStartOfDay()).getResultList()
+                .forEach(l -> contagem.put((String) l[0], l));
+        return Stream.of("Celular", "Computador", "Tablet").map(tipo -> {
+            Object[] l = contagem.get(tipo);
+            return new VisitasPorAparelho(tipo, l == null ? 0 : ((Number) l[1]).longValue(), l == null ? 0 : (Long) l[2]);
+        }).toList();
     }
 
     /** Todos que já entraram com login. O cadastro é criado no primeiro acesso, então criadoEm é a data dele. */

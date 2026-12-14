@@ -40,6 +40,29 @@ public final class AcessoDtos {
             long paginas) {
     }
 
+    /** Visitas por tipo de aparelho: "Celular", "Computador" ou "Tablet". */
+    public record VisitasPorAparelho(String dispositivo, long trintaDias, long total) {
+    }
+
+    /** Combinação de lugar que já apareceu nos acessos, para montar os filtros. */
+    public record LocalConhecido(String pais, String estado, String cidade) {
+    }
+
+    /** Filtros da lista de visitas; os vazios (null) não filtram. "ate" inclui o dia inteiro. */
+    public record FiltroVisitas(
+            Long usuarioId,
+            /* true = só com login, false = só visitantes sem login */
+            Boolean comLogin,
+            String pais,
+            String estado,
+            String cidade,
+            /* o IP inteiro ou só um pedaço */
+            String ip,
+            String dispositivo,
+            LocalDate de,
+            LocalDate ate) {
+    }
+
     /** registradoDesde: primeira visita gravada (null se ainda não há nenhuma). */
     public record ResumoAcessos(
             LocalDateTime registradoDesde,
@@ -48,7 +71,9 @@ public final class AcessoDtos {
             Contagem trintaDias,
             Contagem total,
             List<VisitasDoDia> porDia,
-            List<PessoaQueAcessou> pessoas) {
+            List<VisitasPorAparelho> porAparelho,
+            List<PessoaQueAcessou> pessoas,
+            List<LocalConhecido> locais) {
     }
 
     /** nome null = visitante sem login. */
